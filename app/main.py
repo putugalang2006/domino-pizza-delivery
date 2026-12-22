@@ -1,4 +1,4 @@
-"""Entry point aplikasi FastAPI (Fase 1 - fondasi & kesehatan layanan)."""
+"""Entry point aplikasi FastAPI (Fase 1 - fondasi, Fase 2 - modul AI ETA)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.routers.ai import router as ai_router
 
 APP_TITLE = "Domino's Smart Delivery ETA & Route Helper"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 app = FastAPI(
     title=APP_TITLE,
@@ -21,6 +22,8 @@ app = FastAPI(
     version=APP_VERSION,
 )
 
+app.include_router(ai_router)
+
 
 @app.get("/", tags=["Info"])
 def root() -> dict[str, str]:
@@ -30,6 +33,8 @@ def root() -> dict[str, str]:
         "versi": APP_VERSION,
         "dokumentasi": "/docs",
         "health": "/health",
+        "ai_predict": "/api/ai/predict",
+        "ai_evaluate": "/api/ai/evaluate",
     }
 
 

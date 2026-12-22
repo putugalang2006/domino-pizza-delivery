@@ -24,7 +24,8 @@ env/
 .coverage
 htmlcov/
 
-# Artefak model ML (fase berikutnya)
+# Artefak model ML (dihasilkan train_model.py / endpoint /api/ai/train; jangan di-commit)
+models/
 *.joblib
 *.pkl
 
