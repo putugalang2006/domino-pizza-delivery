@@ -1,8 +1,10 @@
 # Domino's Smart Delivery ETA & Route Helper
 
+## Deskripsi Aplikasi
+
 Sistem informasi manajemen pengiriman berbasis web untuk cabang operasional lokal Domino's Pizza, dilengkapi prediksi ETA berbasis machine learning (scikit-learn) dan pengelompokan rute kurir (Auto-Assign & Batching).
 
-Repo ini saat ini berada pada **Fase 5 — Antarmuka Web Lengkap**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE, REST API berbasis role (Admin, Kurir, Pelanggan) dengan CRUD pesanan & kurir, Auto-Assign & batching, pembaruan status pengantaran, serta pemesanan dan tracking pelanggan — dilengkapi **10 halaman frontend** (HTML + Tailwind CSS CDN + Chart.js) yang dilayani langsung oleh FastAPI. Seluruh alur operasional Admin, Kurir, dan Pelanggan kini tersedia di web, termasuk dashboard kurir, detail pengantaran, pemesanan pelanggan, dan pelacakan pesanan ala Domino's Tracker.
+Repo ini saat ini berada pada **Fase 6 — Audit, Pengujian & Dokumentasi**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE, REST API berbasis role (Admin, Kurir, Pelanggan) dengan CRUD pesanan & kurir, Auto-Assign & batching, pembaruan status pengantaran, serta pemesanan dan tracking pelanggan — dilengkapi **10 halaman frontend** (HTML + Tailwind CSS CDN + Chart.js) yang dilayani langsung oleh FastAPI. Seluruh alur operasional Admin, Kurir, dan Pelanggan tersedia di web, termasuk dashboard kurir, detail pengantaran, pemesanan pelanggan, dan pelacakan pesanan ala Domino's Tracker. Audit keamanan repositori serta pengujian alur utama API dan browser telah dilakukan.
 
 ## Ringkasan Kebutuhan dari PRD
 
@@ -18,7 +20,7 @@ Repo ini saat ini berada pada **Fase 5 — Antarmuka Web Lengkap**: fondasi proy
 
 > **Catatan penyimpangan dari PRD:** PRD asli menyebut SQLite, namun sesuai `AGENTS.md` dan arahan proyek, database yang digunakan adalah **PostgreSQL (Neon)** melalui environment variable `DATABASE_URL`.
 
-## Tech Stack
+## Teknologi yang Digunakan
 
 - **Backend:** Python, FastAPI, Uvicorn
 - **Database:** PostgreSQL (Neon) + SQLAlchemy 2.x + `psycopg2-binary`
@@ -89,7 +91,7 @@ project_domino_pizza/
 ├── train_model.py       # Skrip pelatihan model AI + simpan model & metrik
 ├── requirements.txt
 ├── .env.example         # Template koneksi database (aman untuk di-commit)
-├── .env                 # Kredensial asli lokal (DIABAIKAN Git)
+├── .env                 # Dibuat lokal dari .env.example (DIABAIKAN Git, tidak ikut repo)
 ├── .gitignore
 └── README.md
 ```
@@ -115,9 +117,18 @@ Seluruh kolom biner `cuaca` dan `jam_sibuk` dibatasi `CHECK IN (0, 1)`, `jarak_k
 >
 > Perintah ini hanya menambahkan tabel yang belum ada tanpa menghapus data. Untuk instalasi baru, cukup jalankan `seed.py`.
 
-## Persiapan & Menjalankan
+## Instalasi & Cara Menjalankan Lokal
 
-Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang aktif.
+Prasyarat: Python 3.10+ (disarankan 3.11/3.12), Git, dan database PostgreSQL/Neon yang aktif.
+
+**Clone repositori (jika belum):**
+
+```powershell
+git clone <URL_REPO_ANDA> project_domino_pizza
+cd project_domino_pizza
+```
+
+Setelah berada di root proyek, jalankan langkah-langkah berikut.
 
 1. **Buat virtual environment & instal dependensi**
 
@@ -127,15 +138,32 @@ Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang
    pip install -r requirements.txt
    ```
 
-2. **Isi kredensial database**
+2. **Siapkan database Neon & file `.env`**
 
-   File `.env` sudah tersedia secara lokal (dan diabaikan Git) dengan nilai placeholder. Ganti `DATABASE_URL` dengan connection string Neon Anda:
+   Repo **tidak menyertakan file `.env`**. File yang tersedia hanya `.env.example` berisi placeholder yang aman untuk di-commit. Langkah setup:
 
-   ```env
-   DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxxxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
-   ```
+   1. Buat project di [Neon Console](https://console.neon.tech), lalu salin **connection string** dari menu **Dashboard → Connect**.
+   2. Salin template environment ke file lokal:
 
-   Connection string dengan awalan `postgres://` maupun `postgresql://` otomatis dinormalisasi ke driver `psycopg2`. Jika password mengandung karakter khusus (`@`, `#`, `/`, `:`), URL-encode terlebih dahulu.
+      ```powershell
+      Copy-Item .env.example .env
+      ```
+
+      macOS/Linux:
+
+      ```bash
+      cp .env.example .env
+      ```
+
+   3. Buka `.env` dan ganti `DATABASE_URL` dengan connection string Neon Anda. Formatnya:
+
+      ```env
+      DATABASE_URL=postgresql://USER:PASSWORD@ep-xxxxxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+      ```
+
+   4. Pastikan `.env` **tidak pernah** di-commit. File ini sudah masuk `.gitignore`; `.env.example` tetap dilacak sebagai template.
+
+   Connection string dengan awalan `postgres://` maupun `postgresql://` otomatis dinormalisasi ke driver `psycopg2`. Jika password mengandung karakter khusus (`@`, `#`, `/`, `:`), URL-encode terlebih dahulu. Untuk PostgreSQL lokal, formatnya dapat berupa `postgresql://postgres:password@127.0.0.1:5432/domino_pizza`.
 
 3. **Jalankan seeder**
 
@@ -167,8 +195,16 @@ Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang
    - `GET http://127.0.0.1:8000/health` — cek koneksi database (`200` jika terhubung, `503` jika gagal)
    - `GET http://127.0.0.1:8000/docs` — dokumentasi interaktif Swagger UI (klik **Authorize** dan masukkan access token)
    - Aset frontend dilayani dari `/assets` (CSS & JavaScript) sehingga tidak memerlukan server terpisah maupun konfigurasi CORS.
+   - Jika port `8000` sudah digunakan, jalankan dengan `--port 8010` lalu sesuaikan URL.
 
-## Antarmuka Web (Fase 5)
+6. **Verifikasi cepat**
+
+   - Buka `http://127.0.0.1:8000/login` dan masuk memakai salah satu akun demo di bawah.
+   - Cek kesehatan layanan: `Invoke-RestMethod http://127.0.0.1:8000/health` → `status: ok`, `database: terhubung`.
+   - Sebagai admin, buka `Panel AI` atau panggil `GET /api/ai/evaluate` untuk memastikan model mengembalikan **MAE 2,5520 menit**.
+   - Hentikan server dengan `Ctrl+C` jika pengujian selesai.
+
+## Daftar 10 Halaman Antarmuka Web (Fase 5)
 
 Frontend terdiri dari **10 halaman** yang dibangun dengan **HTML + Tailwind CSS (CDN) + Chart.js (CDN)** dalam tema merah, biru, dan putih Domino's, serta terintegrasi langsung dengan REST API pada origin yang sama.
 
@@ -419,7 +455,7 @@ Contoh respons `GET /api/pelanggan/orders/{order_id}/tracking`:
 
 > Nilai `predicted_eta`, `antrean_dapur`, dan `created_at` adalah ilustrasi; nilai aktual dihitung saat runtime.
 
-## Modul AI Prediksi ETA
+## Fitur AI: Prediksi ETA & Evaluasi Model (MAE)
 
 Implementasi berada di `app/ml/eta.py` dan menggunakan `RandomForestRegressor` dari scikit-learn.
 
@@ -501,11 +537,21 @@ Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial
 
 ## Keamanan & Integritas Data
 
-- `.env` masuk `.gitignore`; hanya `.env.example` berisi placeholder yang boleh di-commit.
-- Tidak ada kredensial asli maupun API key/secret yang ditulis di kode maupun dokumentasi.
+- `.env` masuk `.gitignore`; hanya `.env.example` berisi placeholder yang boleh di-commit. File `.env` tidak pernah ikut terlacak di index maupun riwayat Git.
+- Audit repositori tidak menemukan connection string Neon asli, password database, API key, atau secret lain di file yang dilacak; dokumentasi hanya memuat placeholder.
 - Password di-hash dengan bcrypt; token sesi dibuat acak secara kriptografis dan hanya disimpan sebagai hash SHA-256 di database.
 - Endpoint dilindungi bearer token + pengecekan role (401/403); data kurir & pelanggan dibatasi sesuai kepemilikan.
 - Semua nama pelanggan, nomor, dan alamat adalah data dummy.
+
+## Pengujian & Audit
+
+Repositori belum memiliki suite test otomatis khusus; pengujian dilakukan secara terarah memakai PostgreSQL lokal dan browser:
+
+- **Pemeriksaan statis:** kompilasi seluruh modul Python dan pemeriksaan sintaks seluruh JavaScript frontend.
+- **API:** health check, login 3 role, proteksi `401/403`, CRUD pesanan & kurir, prediksi/evaluasi AI, Auto-Assign, transisi status kurir berurutan, tracking pelanggan, dan revokasi token saat logout.
+- **Browser:** 10 halaman termuat, redirect login sesuai role, dashboard Admin & Kurir, detail pengantaran, validasi form pemesanan pelanggan, dan Domino's Tracker.
+- **AI:** pelatihan ulang dari 200 baris `historical_deliveries` menghasilkan **MAE 2,5520 menit**, RMSE 3,0540, dan R² 0,9101 pada 40 baris data uji.
+- **Keamanan repositori:** `.env` tidak terlacak; hanya placeholder aman yang ada di `.env.example` dan README.
 
 ## Status & Rencana Fase
 
@@ -514,4 +560,4 @@ Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial
 - ~~**Fase 3 — Logika Bisnis & Auto-Assign:** autentikasi berbasis role, CRUD pesanan/kurir, batching maksimal 3 pesanan se-zona ke kurir `Tersedia`, pembaruan status pengiriman berurutan dengan auto-release, pemesanan pelanggan dengan ETA AI, dan tracking.~~ (selesai)
 - ~~**Fase 4 — Antarmuka (tahap 1):** 6 halaman utama (Login, Dashboard Admin, Manajemen Pesanan, Panel AI & Evaluasi Model, Auto-Assign & Rute Kurir, Manajemen Kurir) dengan Tailwind CSS dan Chart.js, dilayani FastAPI di `/login` dan `/admin/*`.~~ (selesai)
 - ~~**Fase 5 — Antarmuka Web Lengkap:** 4 halaman operasional kurir & pelanggan (Dashboard Kurir, Detail Pengantaran, Pemesanan Baru, Pelacakan Pesanan), shell role-aware, dan redirect login langsung ke dashboard masing-masing role.~~ (selesai)
-- **Fase 6 — Pengujian & Dokumentasi:** uji black-box, log proses, dan repositori Git yang rapi.
+- ~~**Fase 6 — Pengujian & Dokumentasi:** audit keamanan repositori (`.env`/kredensial), pengujian alur utama API & browser, serta README lengkap.~~ (selesai)

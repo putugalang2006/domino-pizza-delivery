@@ -293,8 +293,8 @@
       return;
     }
     const distance = Number(el.jarak.value);
-    if (!Number.isFinite(distance) || distance <= 0 || distance > 100) {
-      showValidation('Jarak pengantaran harus berupa angka lebih dari 0 dan maksimal 100 km.', el.jarak);
+    if (!Number.isFinite(distance) || distance < 0.5 || distance > 100) {
+      showValidation('Jarak pengantaran harus berupa angka minimal 0,5 km dan maksimal 100 km.', el.jarak);
       return;
     }
     const summary = menuSummary(items);
