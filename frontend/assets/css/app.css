@@ -1504,6 +1504,331 @@ body:not(.auth-pending) .page-enter {
 }
 
 /* --------------------------------------------------------------------------
+   Tracker pengantaran ala Domino's
+   -------------------------------------------------------------------------- */
+.tracker {
+  position: relative;
+}
+
+.tracker-rail {
+  position: absolute;
+  top: 22px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #E2E8F0;
+}
+
+.tracker-rail-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #E31837, #F26B7E);
+  transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1), background-color 250ms ease-out;
+}
+
+.tracker.is-complete .tracker-rail-fill {
+  background: #10B981;
+}
+
+.tracker-steps {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracker-step {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.tracker-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 3px solid #E2E8F0;
+  border-radius: 999px;
+  background: #fff;
+  color: #94A3B8;
+  transition: background-color 220ms ease-out, border-color 220ms ease-out, color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.tracker-step.is-done .tracker-dot {
+  border-color: var(--d-red);
+  background: var(--d-red);
+  color: #fff;
+}
+
+.tracker-step.is-current .tracker-dot {
+  border-color: var(--d-red);
+  background: #fff;
+  color: var(--d-red);
+  box-shadow: 0 0 0 5px rgba(227, 24, 55, 0.13);
+}
+
+.tracker-step.is-complete .tracker-dot {
+  border-color: #10B981;
+  background: #10B981;
+  color: #fff;
+  box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.13);
+}
+
+.tracker-label {
+  max-width: 100%;
+  color: #94A3B8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tracker-step.is-done .tracker-label,
+.tracker-step.is-current .tracker-label,
+.tracker-step.is-complete .tracker-label {
+  color: var(--d-navy);
+}
+
+.tracker-caption {
+  color: #A8B4C6;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tracker-step.is-current .tracker-caption {
+  color: var(--d-red);
+}
+
+.tracker-step.is-complete .tracker-caption {
+  color: #059669;
+}
+
+@media (max-width: 639px) {
+  .tracker-rail { top: 20px; }
+  .tracker-dot { width: 40px; height: 40px; border-width: 2.5px; }
+  .tracker-step { gap: 0.45rem; }
+  .tracker-label { font-size: 0.72rem; }
+}
+
+/* --------------------------------------------------------------------------
+   Kartu pilihan: zona, cuaca, menu, dan daftar pesanan pelanggan
+   -------------------------------------------------------------------------- */
+.choice-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.72rem 0.8rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out, transform 150ms var(--ease-out);
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--d-red);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 4px 10px -4px rgba(227, 24, 55, 0.5);
+}
+
+.choice-card:hover {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+}
+
+.choice-card:active {
+  transform: scale(0.985);
+}
+
+.choice-card:focus-visible {
+  outline: 2px solid var(--d-red);
+  outline-offset: 2px;
+}
+
+.choice-card.is-selected {
+  border-color: var(--d-red);
+  background: #FFF7F8;
+  box-shadow: 0 0 0 3px rgba(227, 24, 55, 0.07);
+}
+
+.choice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: #F1F5F9;
+  color: #64748B;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.choice-card.is-selected .choice-icon {
+  background: var(--d-red);
+  color: #fff;
+}
+
+.menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.menu-card:hover {
+  border-color: #CBD5E1;
+}
+
+.menu-card.is-selected {
+  border-color: var(--d-red);
+  background: #FFF9FA;
+  box-shadow: 0 0 0 3px rgba(227, 24, 55, 0.07);
+}
+
+.menu-qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px dashed #E2E8F0;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--d-navy);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 140ms var(--ease-out);
+}
+
+.qty-btn:hover:not(:disabled) {
+  border-color: var(--d-red);
+  color: var(--d-red);
+  background: #FFF5F6;
+}
+
+.qty-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.qty-btn:focus-visible {
+  outline: 2px solid var(--d-red);
+  outline-offset: 2px;
+}
+
+.qty-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.qty-value {
+  min-width: 24px;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--d-navy);
+}
+
+.order-pick {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out, transform 150ms var(--ease-out);
+}
+
+.order-pick:hover {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+}
+
+.order-pick:active {
+  transform: scale(0.99);
+}
+
+.order-pick:focus-visible {
+  outline: 2px solid var(--d-red);
+  outline-offset: 2px;
+}
+
+.order-pick.is-active {
+  border-color: var(--d-red);
+  background: #FFF7F8;
+  box-shadow: 0 0 0 3px rgba(227, 24, 55, 0.07);
+}
+
+.mini-track {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.mini-track > span {
+  height: 4px;
+  flex: 1 1 0;
+  border-radius: 999px;
+  background: #E2E8F0;
+}
+
+.mini-track > span.is-done {
+  background: var(--d-red);
+}
+
+.mini-track > span.is-current {
+  background: #F59E0B;
+}
+
+/* --------------------------------------------------------------------------
    Aksesibilitas: kurangi gerakan
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

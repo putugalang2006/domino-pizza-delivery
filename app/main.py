@@ -2,7 +2,8 @@
 
 Fase 1 - fondasi & skema database, Fase 2 - modul AI ETA,
 Fase 3 - REST API berbasis role (Admin, Kurir, Pelanggan) + Auto-Assign,
-Fase 4 - antarmuka web (HTML + Tailwind CSS + Chart.js) yang dilayani FastAPI.
+Fase 4 - antarmuka web Admin (HTML + Tailwind CSS + Chart.js),
+Fase 5 - antarmuka web Kurir & Pelanggan (total 10 halaman) yang dilayani FastAPI.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from app.routers.kurir import router as kurir_router
 from app.routers.pelanggan import router as pelanggan_router
 
 APP_TITLE = "Domino's Smart Delivery ETA & Route Helper"
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -120,6 +121,42 @@ def admin_auto_assign_page() -> FileResponse:
 def admin_couriers_page() -> FileResponse:
     """Halaman Manajemen Kurir: tambah/edit kurir dan beban kerja."""
     return _frontend_file("admin", "couriers.html")
+
+
+@app.get("/kurir", include_in_schema=False)
+def kurir_index() -> RedirectResponse:
+    """Arahkan /kurir ke dashboard kurir."""
+    return RedirectResponse(url="/kurir/dashboard", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+
+
+@app.get("/kurir/dashboard", include_in_schema=False)
+def kurir_dashboard_page() -> FileResponse:
+    """Halaman Dashboard Kurir: daftar batch dan pesanan aktif yang ditugaskan."""
+    return _frontend_file("kurir", "dashboard.html")
+
+
+@app.get("/kurir/delivery", include_in_schema=False)
+def kurir_delivery_page() -> FileResponse:
+    """Halaman Detail Pengantaran Kurir: update status pesanan berurutan."""
+    return _frontend_file("kurir", "delivery.html")
+
+
+@app.get("/pelanggan", include_in_schema=False)
+def pelanggan_index() -> RedirectResponse:
+    """Arahkan /pelanggan ke dashboard pelanggan."""
+    return RedirectResponse(url="/pelanggan/dashboard", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+
+
+@app.get("/pelanggan/dashboard", include_in_schema=False)
+def pelanggan_dashboard_page() -> FileResponse:
+    """Halaman Pelacakan Pesanan Pelanggan: Domino's Tracker + prediksi ETA AI."""
+    return _frontend_file("pelanggan", "dashboard.html")
+
+
+@app.get("/pelanggan/order", include_in_schema=False)
+def pelanggan_order_page() -> FileResponse:
+    """Halaman Pemesanan Baru Pelanggan: pilihan menu, zona/jarak, dan cuaca."""
+    return _frontend_file("pelanggan", "order.html")
 
 
 @app.get("/health", tags=["Info"])

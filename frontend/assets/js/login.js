@@ -1,4 +1,4 @@
-/* Halaman login: pemilihan role, kredensial demo, validasi role, dan portal notice. */
+/* Halaman login: pemilihan role, kredensial demo, validasi role, dan redirect dashboard per role. */
 (function () {
   'use strict';
 
@@ -10,23 +10,8 @@
     pelanggan: { username: 'pelanggan', password: 'pelanggan123', label: 'Pelanggan' }
   };
 
-  const PORTAL_COPY = {
-    kurir: {
-      title: 'Portal Kurir segera hadir',
-      body: 'Sesi Anda aktif dan login berhasil. Halaman operasional untuk role <strong>Kurir</strong> belum termasuk dalam rilis antarmuka Fase 4 — saat ini web berfokus pada 6 halaman panel Admin.',
-      api: 'Endpoint tugas aktif dan pembaruan status pengantaran sudah tersedia di REST API.'
-    },
-    pelanggan: {
-      title: 'Portal Pelanggan segera hadir',
-      body: 'Sesi Anda aktif dan login berhasil. Halaman operasional untuk role <strong>Pelanggan</strong> belum termasuk dalam rilis antarmuka Fase 4 — saat ini web berfokus pada 6 halaman panel Admin.',
-      api: 'Endpoint pemesanan simulasi dan tracking ETA sudah tersedia di REST API.'
-    }
-  };
-
   const el = {
     alert: document.getElementById('auth-alert'),
-    loginPanel: document.getElementById('login-panel'),
-    portalPanel: document.getElementById('portal-panel'),
     form: document.getElementById('login-form'),
     username: document.getElementById('username'),
     password: document.getElementById('password'),
@@ -40,7 +25,7 @@
     roleButtons: Array.from(document.querySelectorAll('.role-card[data-role]'))
   };
 
-  const state = { role: 'admin', busy: false, portalBusy: false, portalUser: null };
+  const state = { role: 'admin', busy: false };
 
   function showAlert(message, type) {
     D.showFormAlert(el.alert, message, type || 'error');
@@ -51,8 +36,11 @@
   }
 
   function readNext() {
-    const value = new URLSearchParams(window.location.search).get('next');
-    return value && D.ALLOWED_ADMIN_PATHS.includes(value) ? value : null;
+    return D.normalizeNext(new URLSearchParams(window.location.search).get('next'));
+  }
+
+  function destinationFor(user) {
+    return D.nextForRole(readNext(), user.role) || D.homeForRole(user.role);
   }
 
   function setPasswordVisibility(visible) {
@@ -86,66 +74,6 @@
       setPasswordVisibility(false);
     }
     if (!opts.keepAlert) hideAlert();
-  }
-
-  function showPortal(user) {
-    const role = user.role === 'kurir' ? 'kurir' : 'pelanggan';
-    const copy = PORTAL_COPY[role];
-    state.portalUser = user;
-    hideAlert();
-    el.loginPanel.classList.add('hidden');
-    el.portalPanel.classList.remove('hidden');
-    el.portalPanel.innerHTML = `
-      <div class="text-center">
-        ${D.avatarHTML(user.nama_lengkap || user.username, 'h-16 w-16 text-lg')}
-        <p class="mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-domino-blue">Login berhasil</p>
-        <h2 class="mt-2 text-[1.6rem] font-extrabold leading-tight tracking-tight text-domino-navy">Halo, ${D.escapeHtml(user.nama_lengkap || user.username)}</h2>
-        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
-          ${D.roleBadge(user.role)}
-          <span class="badge badge-slate">@${D.escapeHtml(user.username)}</span>
-        </div>
-      </div>
-
-      <div class="mt-6 rounded-2xl border border-sky-200/70 bg-sky-50/70 p-4 sm:p-5">
-        <div class="flex items-start gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-domino-blue shadow-sm">${D.icon('clock', 'h-5 w-5')}</span>
-          <div class="min-w-0">
-            <h3 class="text-sm font-extrabold text-domino-navy">${copy.title}</h3>
-            <p class="mt-1.5 text-[13px] leading-relaxed text-slate-600">${copy.body}</p>
-          </div>
-        </div>
-        <ul class="mt-4 space-y-2.5 text-[13px] leading-relaxed text-slate-600">
-          <li class="flex items-start gap-2">${D.icon('checkCircle', 'mt-0.5 h-4 w-4 shrink-0 text-domino-blue')}<span>${copy.api}</span></li>
-          <li class="flex items-start gap-2">${D.icon('checkCircle', 'mt-0.5 h-4 w-4 shrink-0 text-domino-blue')}<span>Gunakan tombol di bawah untuk keluar, atau beralih masuk sebagai Admin guna membuka panel manajemen.</span></li>
-        </ul>
-        <a href="/docs" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-domino-blue transition-colors hover:text-domino-blueDark">
-          ${D.icon('externalLink', 'h-4 w-4')} Lihat dokumentasi API (Swagger)
-        </a>
-      </div>
-
-      <div class="mt-6 space-y-2.5">
-        <button type="button" class="btn btn-primary btn-lg w-full" data-portal-action="switch-admin">
-          ${D.icon('refresh', 'h-4 w-4')} Keluar &amp; masuk sebagai Admin
-        </button>
-        <button type="button" class="btn btn-secondary w-full" data-portal-action="logout">
-          ${D.icon('logout', 'h-4 w-4')} Keluar dari akun
-        </button>
-      </div>
-      <p class="mt-4 text-center text-[11.5px] text-slate-400">Sesi berlaku 12 jam sejak login · ${D.escapeHtml(D.fmt.dateTime(new Date()))}</p>`;
-  }
-
-  function hidePortal() {
-    state.portalUser = null;
-    el.portalPanel.classList.add('hidden');
-    el.portalPanel.innerHTML = '';
-    el.loginPanel.classList.remove('hidden');
-  }
-
-  async function revokeSession() {
-    try {
-      await D.api('/api/auth/logout', { method: 'POST', redirectOn401: false });
-    } catch (_) { /* sesi lokal tetap dibersihkan */ }
-    D.clearSession();
   }
 
   async function handleSubmit(event) {
@@ -198,15 +126,8 @@
         return;
       }
       D.setSession(result.access_token, user);
-      if (user.role === 'admin') {
-        const next = readNext();
-        window.location.replace(next || '/admin/dashboard');
-        return; // tetap dalam keadaan sibuk selama redirect
-      }
-      state.busy = false;
-      el.roleButtons.forEach((btn) => { btn.disabled = false; });
-      D.setButtonBusy(el.submit, false);
-      showPortal(user);
+      window.location.replace(destinationFor(user));
+      // Tetap dalam keadaan sibuk selama redirect.
     } catch (error) {
       state.busy = false;
       el.roleButtons.forEach((btn) => { btn.disabled = false; });
@@ -236,26 +157,6 @@
     });
 
     el.form.addEventListener('submit', handleSubmit);
-
-    el.portalPanel.addEventListener('click', async (event) => {
-      const btn = event.target.closest('[data-portal-action]');
-      if (!btn || state.portalBusy) return;
-      const action = btn.dataset.portalAction;
-      const username = state.portalUser ? state.portalUser.username : 'Anda';
-      state.portalBusy = true;
-      el.portalPanel.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-      await revokeSession();
-      state.portalBusy = false;
-      hidePortal();
-      if (action === 'switch-admin') {
-        setRole('admin', { fill: true, keepAlert: true });
-        showAlert(`Sesi @${username} telah dicabut. Silakan masuk menggunakan akun Admin.`, 'info');
-      } else {
-        setRole(state.role || 'admin', { fill: true, keepAlert: true });
-        showAlert(`Anda telah keluar dari akun @${username}.`, 'success');
-      }
-      el.username.focus();
-    });
   }
 
   async function init() {
@@ -273,21 +174,17 @@
       const next = readNext();
       window.history.replaceState(null, '', next ? `/login?next=${encodeURIComponent(next)}` : '/login');
       if (logout) showAlert('Anda telah berhasil keluar. Sampai jumpa kembali!', 'success');
-      else if (forbidden) showAlert('Halaman tersebut hanya dapat diakses oleh Admin. Silakan masuk menggunakan akun Admin.', 'warning');
+      else if (forbidden) showAlert('Halaman tersebut tidak dapat diakses oleh role akun Anda. Silakan masuk menggunakan akun yang sesuai.', 'warning');
       else showAlert('Sesi Anda telah berakhir atau belum login. Silakan masuk kembali untuk melanjutkan.', 'warning');
       return;
     }
 
-    // Pulihkan sesi tersimpan bila token masih valid.
+    // Pulihkan sesi tersimpan bila token masih valid, lalu arahkan ke dashboard role.
     if (!D.getToken()) return;
     try {
       const user = await D.api('/api/auth/me', { redirectOn401: false });
       D.setSession(null, user);
-      if (user.role === 'admin') {
-        window.location.replace(readNext() || '/admin/dashboard');
-      } else {
-        showPortal(user);
-      }
+      window.location.replace(destinationFor(user));
     } catch (error) {
       if (error && error.status === 401) D.clearSession();
     }

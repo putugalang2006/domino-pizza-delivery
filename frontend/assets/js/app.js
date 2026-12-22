@@ -7,7 +7,21 @@
   const TOKEN_KEY = 'domino_access_token';
   const USER_KEY = 'domino_user';
   const WIB_TZ = 'Asia/Jakarta';
+  const APP_VERSION = 'v0.5.0';
   const ALLOWED_ADMIN_PATHS = ['/admin/dashboard', '/admin/orders', '/admin/auto-assign', '/admin/ai', '/admin/couriers'];
+  const ALLOWED_KURIR_PATHS = ['/kurir/dashboard', '/kurir/delivery'];
+  const ALLOWED_PELANGGAN_PATHS = ['/pelanggan/dashboard', '/pelanggan/order'];
+  const ALLOWED_PATHS = [...ALLOWED_ADMIN_PATHS, ...ALLOWED_KURIR_PATHS, ...ALLOWED_PELANGGAN_PATHS];
+  const ROLE_HOME = {
+    admin: '/admin/dashboard',
+    kurir: '/kurir/dashboard',
+    pelanggan: '/pelanggan/dashboard'
+  };
+  const ROLE_PATHS = {
+    admin: ALLOWED_ADMIN_PATHS,
+    kurir: ALLOWED_KURIR_PATHS,
+    pelanggan: ALLOWED_PELANGGAN_PATHS
+  };
 
   const NAV_ITEMS = [
     { page: 'dashboard', label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
@@ -16,6 +30,51 @@
     { page: 'ai', label: 'Prediksi ETA & Evaluasi', href: '/admin/ai', icon: 'sparkles' },
     { page: 'couriers', label: 'Manajemen Kurir', href: '/admin/couriers', icon: 'users' }
   ];
+
+  const NAV_ITEMS_KURIR = [
+    { page: 'kurir-dashboard', label: 'Dashboard Kurir', href: '/kurir/dashboard', icon: 'dashboard' }
+  ];
+
+  const NAV_ITEMS_PELANGGAN = [
+    { page: 'pelanggan-dashboard', label: 'Pelacakan Pesanan', href: '/pelanggan/dashboard', icon: 'truck' },
+    { page: 'pelanggan-order', label: 'Pesan Baru', href: '/pelanggan/order', icon: 'plus' }
+  ];
+
+  const ROLE_SHELL = {
+    admin: {
+      home: ROLE_HOME.admin,
+      label: 'Administrator',
+      topbarRole: 'Administrator',
+      workspaceTitle: 'Ruang Kerja',
+      workspaceName: 'Panel Admin Cabang',
+      workspaceDesc: 'Pesanan, rute kurir, dan prediksi ETA dalam satu tempat.',
+      navLabel: 'Menu Utama',
+      navAria: 'Menu utama admin',
+      nav: NAV_ITEMS
+    },
+    kurir: {
+      home: ROLE_HOME.kurir,
+      label: 'Kurir Pengantaran',
+      topbarRole: 'Kurir',
+      workspaceTitle: 'Ruang Kerja',
+      workspaceName: 'Dashboard Kurir',
+      workspaceDesc: 'Batch aktif dan status pengantaran yang ditugaskan kepada Anda.',
+      navLabel: 'Menu Kurir',
+      navAria: 'Menu utama kurir',
+      nav: NAV_ITEMS_KURIR
+    },
+    pelanggan: {
+      home: ROLE_HOME.pelanggan,
+      label: 'Pelanggan',
+      topbarRole: 'Pelanggan',
+      workspaceTitle: 'Akun Saya',
+      workspaceName: 'Portal Pelanggan',
+      workspaceDesc: 'Pesan menu favorit dan pantau ETA pesanan secara real-time.',
+      navLabel: 'Menu Pelanggan',
+      navAria: 'Menu utama pelanggan',
+      nav: NAV_ITEMS_PELANGGAN
+    }
+  };
 
   /* ------------------------------------------------------------------------
      Ikon SVG (stroke, 24x24)
@@ -66,7 +125,11 @@
     check: '<path d="M20 6 9 17l-5-5"/>',
     externalLink: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     trendingUp: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
-    packageCheck: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'
+    packageCheck: '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    arrowLeft: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+    wallet: '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+    shoppingBag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'
   };
 
   function icon(name, cls) {
@@ -416,12 +479,35 @@
     return 'Terjadi kesalahan. Coba lagi.';
   }
 
+  function normalizeNext(value) {
+    if (!value) return null;
+    try {
+      const url = new URL(String(value), window.location.origin);
+      if (url.origin !== window.location.origin) return null;
+      if (!ALLOWED_PATHS.includes(url.pathname)) return null;
+      return url.pathname + url.search;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function nextForRole(value, role) {
+    const next = normalizeNext(value);
+    if (!next) return null;
+    const pathname = next.split('?')[0];
+    return (ROLE_PATHS[role] || []).includes(pathname) ? next : null;
+  }
+
+  function homeForRole(role) {
+    return ROLE_HOME[role] || ROLE_HOME.admin;
+  }
+
   function buildLoginUrl(reason, options) {
     const opts = options || {};
     const params = new URLSearchParams();
     if (reason) params.set(reason, '1');
-    const next = opts.next;
-    if (next && ALLOWED_ADMIN_PATHS.includes(next)) params.set('next', next);
+    const next = normalizeNext(opts.next);
+    if (next) params.set('next', next);
     const qs = params.toString();
     return `/login${qs ? `?${qs}` : ''}`;
   }
@@ -454,7 +540,7 @@
       const message = formatApiError(data, response.status);
       if (response.status === 401 && auth && redirectOn401) {
         clearSession();
-        const next = ALLOWED_ADMIN_PATHS.includes(window.location.pathname) ? window.location.pathname : null;
+        const next = normalizeNext(window.location.pathname + window.location.search);
         window.location.replace(buildLoginUrl('expired', { next }));
         return new Promise(() => {});
       }
@@ -829,11 +915,16 @@
      ------------------------------------------------------------------------ */
   const shellState = { user: null, page: null, clockTimer: null, eventsBound: false };
 
+  function shellConfigFor(user) {
+    return ROLE_SHELL[(user && user.role) || 'admin'] || ROLE_SHELL.admin;
+  }
+
   function renderSidebar(page, user) {
     const root = document.getElementById('sidebar-root');
     if (!root) return;
-    const name = (user && (user.nama_lengkap || user.username)) || 'Admin';
-    const links = NAV_ITEMS.map((item) => {
+    const config = shellConfigFor(user);
+    const name = (user && (user.nama_lengkap || user.username)) || 'Pengguna';
+    const links = config.nav.map((item) => {
       const active = item.page === page;
       return `<a href="${item.href}" class="sidebar-link${active ? ' is-active' : ''}"${active ? ' aria-current="page"' : ''}>
         <span class="sidebar-icon">${icon(item.icon, 'h-[18px] w-[18px]')}</span>
@@ -843,10 +934,10 @@
     }).join('');
     root.innerHTML = `
       <div id="sidebar-overlay" class="sidebar-overlay" data-action="close-sidebar" aria-hidden="true"></div>
-      <aside id="app-sidebar" class="sidebar" aria-label="Navigasi admin">
+      <aside id="app-sidebar" class="sidebar" aria-label="${escapeHtml(config.navAria)}">
         <div class="flex h-full flex-col">
           <div class="flex items-center justify-between px-6 pb-5 pt-6">
-            <a href="/admin/dashboard" class="flex items-center gap-3 rounded-xl" aria-label="Domino's Smart Delivery — Dashboard">
+            <a href="${config.home}" class="flex items-center gap-3 rounded-xl" aria-label="Domino's Smart Delivery — ${escapeHtml(config.workspaceName)}">
               ${brandMarkSvg('h-10 w-10')}
               <span class="leading-tight">
                 <span class="block text-[1.05rem] font-extrabold tracking-tight text-white">Domino's <span class="font-semibold text-white/55">Smart</span></span>
@@ -857,13 +948,13 @@
           </div>
           <div class="px-5">
             <div class="rounded-2xl border border-white/10 bg-white/[0.045] p-3.5">
-              <p class="text-[10px] font-bold uppercase tracking-[0.17em] text-white/40">Ruang Kerja</p>
-              <p class="mt-1 text-sm font-bold text-white">Panel Admin Cabang</p>
-              <p class="mt-0.5 text-xs leading-relaxed text-white/50">Pesanan, rute kurir, dan prediksi ETA dalam satu tempat.</p>
+              <p class="text-[10px] font-bold uppercase tracking-[0.17em] text-white/40">${escapeHtml(config.workspaceTitle)}</p>
+              <p class="mt-1 text-sm font-bold text-white">${escapeHtml(config.workspaceName)}</p>
+              <p class="mt-0.5 text-xs leading-relaxed text-white/50">${escapeHtml(config.workspaceDesc)}</p>
             </div>
           </div>
-          <nav class="mt-5 flex-1 space-y-1 overflow-y-auto px-5 pb-4" aria-label="Menu utama admin">
-            <p class="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">Menu Utama</p>
+          <nav class="mt-5 flex-1 space-y-1 overflow-y-auto px-5 pb-4" aria-label="${escapeHtml(config.navAria)}">
+            <p class="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">${escapeHtml(config.navLabel)}</p>
             ${links}
           </nav>
           <div class="border-t border-white/10 p-4">
@@ -874,11 +965,11 @@
               </span>
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-bold text-white">${escapeHtml(name)}</p>
-                <p class="truncate text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/45">Administrator</p>
+                <p class="truncate text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/45">${escapeHtml(config.label)}</p>
               </div>
               <button type="button" class="sidebar-close" data-action="logout" title="Keluar dari akun" aria-label="Keluar dari akun">${icon('logout', 'h-4 w-4')}</button>
             </div>
-            <p class="mt-3 px-1 text-[10.5px] font-medium text-white/35">Domino's Smart Delivery · v0.4.0</p>
+            <p class="mt-3 px-1 text-[10.5px] font-medium text-white/35">Domino's Smart Delivery · ${APP_VERSION}</p>
           </div>
         </div>
       </aside>`;
@@ -887,7 +978,8 @@
   function renderTopbar(title, subtitle, user) {
     const root = document.getElementById('topbar-root');
     if (!root) return;
-    const name = (user && (user.nama_lengkap || user.username)) || 'Admin';
+    const config = shellConfigFor(user);
+    const name = (user && (user.nama_lengkap || user.username)) || 'Pengguna';
     root.innerHTML = `
       <div class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
         <div class="mx-auto flex h-[72px] w-full max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
@@ -903,7 +995,7 @@
           <div class="flex items-center gap-2.5">
             <div class="hidden text-right md:block">
               <p class="max-w-[170px] truncate text-sm font-bold leading-tight text-domino-navy">${escapeHtml(name)}</p>
-              <p class="mt-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-domino-red">Administrator</p>
+              <p class="mt-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-domino-red">${escapeHtml(config.topbarRole)}</p>
             </div>
             <span class="relative inline-flex">
               ${avatarHTML(name, 'h-10 w-10 text-xs')}
@@ -1037,18 +1129,80 @@
     }
   }
 
+  async function initRolePage(options) {
+    const opts = options || {};
+    const role = opts.role;
+    if (!ROLE_PATHS[role]) throw new Error(`Role halaman tidak dikenal: ${role}`);
+    const page = opts.page || document.body.dataset.page || '';
+    const title = opts.title || document.body.dataset.title || 'Portal';
+    const subtitle = opts.subtitle || document.body.dataset.subtitle || '';
+    shellState.page = page;
+    showGlobalLoader(opts.loaderText || `Memeriksa sesi ${roleLabel(role).toLowerCase()}...`);
+    const next = normalizeNext(window.location.pathname + window.location.search);
+
+    if (!getToken()) {
+      window.location.replace(buildLoginUrl('expired', { next }));
+      return;
+    }
+
+    let user;
+    try {
+      user = await api('/api/auth/me', { redirectOn401: false });
+    } catch (error) {
+      if (error && error.status === 401) {
+        clearSession();
+        window.location.replace(buildLoginUrl('expired', { next }));
+        return;
+      }
+      showFatalError((error && error.message) || 'Gagal memverifikasi sesi.');
+      return;
+    }
+
+    if (!user || user.role !== role) {
+      clearSession();
+      window.location.replace('/login?forbidden=1');
+      return;
+    }
+
+    shellState.user = user;
+    setSession(null, user);
+    renderSidebar(opts.activeNav || page, user);
+    renderTopbar(title, subtitle, user);
+    bindShellEvents();
+    setupCharts();
+    document.body.classList.remove('auth-pending');
+    hideGlobalLoader();
+    if (typeof opts.onReady === 'function') {
+      try {
+        await opts.onReady({ user });
+      } catch (error) {
+        if (error && error.status === 401) return;
+        console.error(error);
+        toast((error && error.message) || 'Terjadi kesalahan saat memuat halaman.', 'error');
+      }
+    }
+  }
+
   window.Domino = {
     TOKEN_KEY,
     USER_KEY,
     NAV_ITEMS,
+    NAV_ITEMS_KURIR,
+    NAV_ITEMS_PELANGGAN,
     ALLOWED_ADMIN_PATHS,
+    ALLOWED_KURIR_PATHS,
+    ALLOWED_PELANGGAN_PATHS,
+    ALLOWED_PATHS,
+    ROLE_PATHS,
+    ROLE_HOME,
+    APP_VERSION,
     ApiError,
     api, apiGet, apiPost, apiPatch, apiDelete,
     escapeHtml, debounce, icon, brandMarkSvg,
     getToken, getStoredUser, setSession, clearSession,
-    toast, openModal, confirmDialog, setupCharts,
-    initAdminPage, setButtonBusy, showFormAlert, hideFormAlert,
-    buildLoginUrl,
+    toast, openModal, confirmDialog, setupCharts, prefersReducedMotion,
+    initAdminPage, initRolePage, setButtonBusy, showFormAlert, hideFormAlert,
+    buildLoginUrl, normalizeNext, nextForRole, homeForRole,
     avatarHTML, avatarTone, initials, roleLabel, roleBadge,
     orderStatusBadge, riskBadge, courierStatusBadge, batchStatusBadge, zonaPill, statusColor,
     equipmentLabel,
