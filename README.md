@@ -2,7 +2,7 @@
 
 Sistem informasi manajemen pengiriman berbasis web untuk cabang operasional lokal Domino's Pizza, dilengkapi prediksi ETA berbasis machine learning (scikit-learn) dan pengelompokan rute kurir (Auto-Assign & Batching).
 
-Repo ini saat ini berada pada **Fase 3 — REST API berbasis Role & Logika Bisnis**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE, autentikasi token sesi berbasis role (Admin, Kurir, Pelanggan), CRUD pesanan & kurir, Auto-Assign & batching, pembaruan status pengantaran, serta pemesanan dan tracking pelanggan. Antarmuka web dikembangkan pada fase berikutnya.
+Repo ini saat ini berada pada **Fase 4 — Antarmuka Web**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE, REST API berbasis role (Admin, Kurir, Pelanggan) dengan CRUD pesanan & kurir, Auto-Assign & batching, pembaruan status pengantaran, serta pemesanan dan tracking pelanggan — ditambah **6 halaman frontend** (HTML + Tailwind CSS CDN + Chart.js) yang dilayani langsung oleh FastAPI. Empat halaman operasional lainnya untuk kurir dan pelanggan direncanakan pada pengembangan berikutnya.
 
 ## Ringkasan Kebutuhan dari PRD
 
@@ -37,7 +37,7 @@ project_domino_pizza/
 │   ├── models.py        # ORM: users, user_sessions, couriers, delivery_batches, orders, historical_deliveries
 │   ├── security.py      # hash_password() & verify_password() dengan bcrypt
 │   ├── auth.py          # Token sesi acak, hashing token, dependency RBAC (require_admin/kurir/pelanggan)
-│   ├── main.py          # Aplikasi FastAPI: GET /, GET /health, include seluruh router
+│   ├── main.py          # Aplikasi FastAPI: route halaman frontend, mount /assets, GET /, GET /health
 │   ├── ml/
 │   │   ├── __init__.py  # Ekspor fungsi modul AI
 │   │   └── eta.py       # RandomForestRegressor: load data, train, evaluasi MAE, prediksi
@@ -60,6 +60,20 @@ project_domino_pizza/
 │       ├── couriers.py  # Skema CRUD kurir
 │       ├── delivery.py  # Skema batch, Auto-Assign, update status kurir
 │       └── ai.py        # Skema request/response Pydantic modul AI
+├── frontend/            # Antarmuka web Fase 4 (dilayani FastAPI di origin yang sama)
+│   ├── login.html       # Halaman login + pilihan role Admin/Kurir/Pelanggan
+│   ├── admin/
+│   │   ├── dashboard.html     # Dashboard Admin: KPI, grafik pesanan per jam, status kurir
+│   │   ├── orders.html        # Manajemen Pesanan: tabel + tambah/edit/hapus
+│   │   ├── ai.html            # Panel AI: simulasi ETA + evaluasi model (MAE)
+│   │   ├── auto-assign.html   # Auto-Assign & pengelompokan rute kurir
+│   │   └── couriers.html      # Manajemen Kurir: CRUD + beban kerja
+│   └── assets/
+│       ├── css/app.css        # Design system Domino's (merah, biru, putih)
+│       └── js/
+│           ├── tailwind-config.js
+│           ├── app.js         # Shell admin, API client, modal, toast, formatter
+│           ├── login.js  dashboard.js  orders.js  ai.js  auto-assign.js  couriers.js
 ├── models/              # Artefak model hasil pelatihan (DIABAIKAN Git)
 │   ├── eta_random_forest.joblib
 │   └── eta_metrics.json
@@ -137,9 +151,32 @@ Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang
    uvicorn app.main:app --reload
    ```
 
-   - `GET http://127.0.0.1:8000/` — info layanan
+   - `GET http://127.0.0.1:8000/login` — halaman login aplikasi web (pilihan role Admin, Kurir, Pelanggan)
+   - `GET http://127.0.0.1:8000/admin/dashboard` — Dashboard Admin (halaman admin lain: `/admin/orders`, `/admin/ai`, `/admin/auto-assign`, `/admin/couriers`)
+   - `GET http://127.0.0.1:8000/` — info layanan (JSON); browser yang meminta HTML diarahkan ke `/login`
    - `GET http://127.0.0.1:8000/health` — cek koneksi database (`200` jika terhubung, `503` jika gagal)
    - `GET http://127.0.0.1:8000/docs` — dokumentasi interaktif Swagger UI (klik **Authorize** dan masukkan access token)
+   - Aset frontend dilayani dari `/assets` (CSS & JavaScript) sehingga tidak memerlukan server terpisah maupun konfigurasi CORS.
+
+## Antarmuka Web (Fase 4)
+
+Frontend dibangun dengan **HTML + Tailwind CSS (CDN) + Chart.js (CDN)** dalam tema merah, biru, dan putih Domino's, serta terintegrasi langsung dengan REST API pada origin yang sama.
+
+| Halaman | URL | Fitur utama |
+|---|---|---|
+| Login | `/login` | Pilihan role Admin / Kurir / Pelanggan, kredensial demo terisi otomatis, tampilkan/sembunyikan password, validasi kesesuaian role akun. |
+| Dashboard Admin | `/admin/dashboard` | 4 kartu KPI (total pesanan, dalam pengantaran, kurir tersedia, risiko telat), grafik batang **Pesanan per Jam (WIB)** dan doughnut **Status Kurir** (Chart.js), tabel 5 pesanan terbaru, ringkasan batch aktif. |
+| Manajemen Pesanan | `/admin/orders` | Tabel pesanan dengan pencarian, filter zona & status, paginasi; tambah/edit/hapus pesanan melalui modal; sinkronisasi zona dengan batch dan validasi status/batch. |
+| Panel AI Prediksi ETA & Evaluasi Model | `/admin/ai` | Simulasi ETA (jarak, antrean dapur, cuaca, jam sibuk) dengan preset dan meter ambang risiko 35 menit; metrik evaluasi **MAE**, RMSE, R², detail model, grafik feature importance, dan tombol **Latih Ulang Model**. |
+| Auto-Assign & Pengelompokan Rute Kurir | `/admin/auto-assign` | Tombol **Jalankan Auto-Assign**, ringkasan hasil, antrean pesanan `Menunggu` (FIFO), kurir `Tersedia` sesuai urutan beban, dan kartu batch dengan filter Semua/Aktif/Selesai. |
+| Manajemen Kurir | `/admin/couriers` | Kartu kurir dengan beban pesanan aktif indikatif, pencarian & filter status, tambah kurir (opsional akun login), edit, dan hapus dengan penanganan konflik (`409`). |
+
+Perilaku autentikasi frontend:
+
+- Token disimpan di `localStorage` (`domino_access_token`) dan setiap halaman admin memverifikasi sesi melalui `GET /api/auth/me`.
+- Sesi tidak ada/kedaluwarsa (`401`) diarahkan ke `/login?expired=1&next=...`; token non-admin yang membuka halaman admin dibersihkan dan diarahkan ke `/login?forbidden=1`.
+- Login dengan role yang tidak sesuai akan mencabut token dan menampilkan peringatan.
+- Role **Kurir** dan **Pelanggan** yang berhasil login akan melihat pemberitahuan portal di halaman login (halaman operasional kurir/pelanggan belum termasuk 6 halaman Fase 4 ini) dengan opsi logout atau beralih ke akun admin.
 
 ## Autentikasi & Otorisasi
 
@@ -460,5 +497,6 @@ Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial
 - ~~**Fase 1 — Fondasi & Database:** skema PostgreSQL, model ORM, seeder data dummy, `/health`.~~ (selesai)
 - ~~**Fase 2 — Modul AI:** pelatihan model regresi, penyimpanan model, endpoint prediksi ETA, dan evaluasi MAE.~~ (selesai)
 - ~~**Fase 3 — Logika Bisnis & Auto-Assign:** autentikasi berbasis role, CRUD pesanan/kurir, batching maksimal 3 pesanan se-zona ke kurir `Tersedia`, pembaruan status pengiriman berurutan dengan auto-release, pemesanan pelanggan dengan ETA AI, dan tracking.~~ (selesai)
-- **Fase 4 — Antarmuka:** 10 halaman sesuai Bagian 8 PRD dengan Tailwind CSS dan Chart.js.
+- ~~**Fase 4 — Antarmuka (tahap 1):** 6 halaman utama (Login, Dashboard Admin, Manajemen Pesanan, Panel AI & Evaluasi Model, Auto-Assign & Rute Kurir, Manajemen Kurir) dengan Tailwind CSS dan Chart.js, dilayani FastAPI di `/login` dan `/admin/*`.~~ (selesai)
+- **Fase 4 — Antarmuka (tahap 2, rencana):** 4 halaman operasional berikutnya sesuai Bagian 8 PRD — dashboard kurir, update status pengantaran, pemesanan pelanggan, dan tracking pelanggan.
 - **Fase 5 — Pengujian & Dokumentasi:** uji black-box, log proses, dan repositori Git yang rapi.

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Pesanan · Domino's Smart Delivery</title>
+  <meta name="description" content="Halaman manajemen pesanan admin: tambah, edit, hapus, filter, dan pantau status pengiriman pesanan.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='2' width='32' height='36' rx='8.5' fill='%23fff'/%3E%3Cpath d='M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z' fill='%23E31837'/%3E%3Ccircle cx='20' cy='10' r='3' fill='%23fff'/%3E%3Cpath d='M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z' fill='%23006491'/%3E%3Ccircle cx='14' cy='30' r='2.4' fill='%23fff'/%3E%3Ccircle cx='26' cy='30' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="auth-pending font-sans text-slate-800 antialiased" data-page="orders" data-title="Manajemen Pesanan" data-subtitle="Tambah, ubah, dan hapus pesanan beserta status pengiriman dan batch-nya">
+  <div id="sidebar-root"></div>
+
+  <div id="app-shell" class="flex min-h-screen flex-col lg:pl-[272px]">
+    <header id="topbar-root"></header>
+
+    <main class="flex-1 px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pt-7">
+      <div class="page-enter mx-auto w-full max-w-[1400px] space-y-5">
+
+        <!-- Ringkasan pesanan -->
+        <section id="order-stats" aria-label="Ringkasan pesanan" class="grid grid-cols-2 gap-3 lg:grid-cols-4"></section>
+
+        <!-- Banner galat -->
+        <div id="orders-error" class="hidden" role="alert"></div>
+
+        <!-- Daftar pesanan -->
+        <section id="orders-card" class="card overflow-hidden">
+          <div class="flex flex-col gap-4 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-base font-extrabold tracking-tight text-domino-navy">Daftar Pesanan</h2>
+                <span id="orders-total-badge" class="badge badge-slate">0</span>
+              </div>
+              <button type="button" id="btn-add-order" class="btn btn-primary">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Tambah Pesanan
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div class="input-wrap lg:flex-1">
+                <span class="input-icon" aria-hidden="true">
+                  <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input id="filter-search" type="search" class="input" placeholder="Cari nama pelanggan, menu, ID, atau zona..." aria-label="Cari pesanan" autocomplete="off">
+              </div>
+              <div class="lg:w-56">
+                <select id="filter-zona" class="select" aria-label="Filter zona pengiriman">
+                  <option value="">Semua Zona</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="status-chips" class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status pesanan"></div>
+          </div>
+
+          <div id="orders-table-wrap" class="overflow-x-auto border-t border-slate-100"></div>
+          <div id="orders-pagination" class="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="mt-auto px-4 pb-6 text-center text-[11.5px] font-medium text-slate-400 sm:px-6 lg:px-8">
+      Domino's Smart Delivery ETA &amp; Route Helper · Panel Admin
+    </footer>
+  </div>
+
+  <script src="/assets/js/app.js"></script>
+  <script src="/assets/js/orders.js"></script>
+</body>
+</html>

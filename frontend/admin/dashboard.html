@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin · Domino's Smart Delivery</title>
+  <meta name="description" content="Dashboard admin Domino's Smart Delivery: KPI pesanan, grafik pesanan per jam, status kurir, dan batch aktif.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='2' width='32' height='36' rx='8.5' fill='%23fff'/%3E%3Cpath d='M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z' fill='%23E31837'/%3E%3Ccircle cx='20' cy='10' r='3' fill='%23fff'/%3E%3Cpath d='M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z' fill='%23006491'/%3E%3Ccircle cx='14' cy='30' r='2.4' fill='%23fff'/%3E%3Ccircle cx='26' cy='30' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/assets/js/tailwind-config.js"></script>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body class="auth-pending font-sans text-slate-800 antialiased" data-page="dashboard" data-title="Dashboard" data-subtitle="Ringkasan operasional pengiriman cabang hari ini">
+  <div id="sidebar-root"></div>
+
+  <div id="app-shell" class="flex min-h-screen flex-col lg:pl-[272px]">
+    <header id="topbar-root"></header>
+
+    <main class="flex-1 px-4 pb-8 pt-5 sm:px-6 lg:px-8 lg:pt-7">
+      <div class="page-enter mx-auto w-full max-w-[1400px] space-y-6">
+
+        <!-- Sapaan & aksi cepat -->
+        <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-domino-red">Ringkasan Operasional</p>
+            <h2 id="greeting-title" class="mt-1.5 text-[1.5rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.75rem]">Selamat datang, Admin</h2>
+            <p id="greeting-subtitle" class="mt-1.5 text-sm font-medium text-slate-500">Memuat ringkasan pengiriman cabang...</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="/admin/ai" class="btn btn-secondary">
+              <svg class="h-4 w-4 text-domino-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.1a2 2 0 0 1-1.2 1.2L4 11l4.9 1.7a2 2 0 0 1 1.2 1.2L12 19l1.9-5.1a2 2 0 0 1 1.2-1.2L20 11l-4.9-1.7a2 2 0 0 1-1.2-1.2L12 3Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+              Simulasi ETA
+            </a>
+            <a href="/admin/auto-assign" class="btn btn-primary">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M8.8 19h7.7a3.6 3.6 0 0 0 0-7.2h-9a3.4 3.4 0 0 1 0-6.8h7.8"/></svg>
+              Auto-Assign
+            </a>
+          </div>
+        </section>
+
+        <!-- Banner galat -->
+        <div id="dashboard-error" class="hidden" role="alert"></div>
+
+        <div id="dashboard-content" class="space-y-6">
+          <!-- Kartu KPI -->
+          <section id="kpi-grid" aria-label="Indikator utama" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"></section>
+
+          <!-- Grafik -->
+          <section class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div class="card p-5 sm:p-6 xl:col-span-2">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-[15px] font-extrabold tracking-tight text-domino-navy">Pesanan per Jam (WIB)</h3>
+                  <p class="mt-1 text-xs font-medium text-slate-500">Distribusi pesanan masuk berdasarkan jam Waktu Indonesia Barat.</p>
+                </div>
+                <span id="hourly-badge" class="badge badge-red hidden"></span>
+              </div>
+              <div class="relative mt-5 h-[290px]">
+                <div id="hourly-chart-wrap" class="h-full w-full"></div>
+                <div id="hourly-empty" class="hidden h-full">
+                  <div class="empty-state h-full rounded-2xl border border-dashed border-slate-200 bg-slate-50/60">
+                    <span class="empty-icon"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V9M18 17v-7"/></svg></span>
+                    <h4 class="mt-3 text-sm font-extrabold text-domino-navy">Belum ada pesanan masuk</h4>
+                    <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">Grafik akan terisi otomatis setelah pesanan pertama dibuat di halaman Manajemen Pesanan.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-5 sm:p-6">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-[15px] font-extrabold tracking-tight text-domino-navy">Status Kurir</h3>
+                  <p class="mt-1 text-xs font-medium text-slate-500">Ketersediaan kurir untuk pengantaran.</p>
+                </div>
+              </div>
+              <div id="courier-chart-wrap" class="relative mx-auto mt-5 h-[210px] w-[210px]"></div>
+              <div id="courier-legend" class="mt-5 space-y-2.5"></div>
+              <div class="mt-5 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
+                Kurir <strong class="font-bold text-domino-navy">Tersedia</strong> langsung dipertimbangkan saat Auto-Assign dijalankan, mulai dari total antaran paling ringan.
+              </div>
+              <a href="/admin/auto-assign" class="mt-3 inline-flex items-center gap-1.5 rounded-lg text-[13px] font-bold text-domino-blue transition-colors hover:text-domino-blueDark">
+                Buka Auto-Assign
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- Pesanan terbaru & batch aktif -->
+          <section class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div class="card overflow-hidden xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+                <div>
+                  <h3 class="text-[15px] font-extrabold tracking-tight text-domino-navy">Pesanan Terbaru</h3>
+                  <p class="mt-1 text-xs font-medium text-slate-500">Lima pesanan yang paling baru masuk ke sistem.</p>
+                </div>
+                <a href="/admin/orders" class="inline-flex items-center gap-1.5 rounded-lg text-[13px] font-bold text-domino-blue transition-colors hover:text-domino-blueDark">
+                  Lihat semua
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+              <div id="recent-orders" class="overflow-x-auto"></div>
+            </div>
+
+            <div class="card p-5 sm:p-6">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-[15px] font-extrabold tracking-tight text-domino-navy">Batch Aktif</h3>
+                  <p class="mt-1 text-xs font-medium text-slate-500">Rute kurir yang sedang berjalan.</p>
+                </div>
+                <span id="active-batch-count" class="badge badge-blue hidden"></span>
+              </div>
+              <div id="active-batches" class="mt-5 space-y-3"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="mt-auto px-4 pb-6 text-center text-[11.5px] font-medium text-slate-400 sm:px-6 lg:px-8">
+      Domino's Smart Delivery ETA &amp; Route Helper · Panel Admin
+    </footer>
+  </div>
+
+  <script src="/assets/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="/assets/js/dashboard.js"></script>
+</body>
+</html>
