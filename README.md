@@ -2,14 +2,14 @@
 
 Sistem informasi manajemen pengiriman berbasis web untuk cabang operasional lokal Domino's Pizza, dilengkapi prediksi ETA berbasis machine learning (scikit-learn) dan pengelompokan rute kurir (Auto-Assign & Batching).
 
-Repo ini saat ini berada pada **Fase 2 — Modul AI**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, dan modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE. Logika bisnis (Auto-Assign) dan antarmuka dikembangkan pada fase berikutnya.
+Repo ini saat ini berada pada **Fase 3 — REST API berbasis Role & Logika Bisnis**: fondasi proyek, koneksi PostgreSQL (Neon), skema database, seeder data dummy, modul prediksi ETA berbasis `RandomForestRegressor` dengan evaluasi MAE, autentikasi token sesi berbasis role (Admin, Kurir, Pelanggan), CRUD pesanan & kurir, Auto-Assign & batching, pembaruan status pengantaran, serta pemesanan dan tracking pelanggan. Antarmuka web dikembangkan pada fase berikutnya.
 
 ## Ringkasan Kebutuhan dari PRD
 
 | Aspek | Kebutuhan |
 |---|---|
 | Masalah | ETA statis meleset saat jam sibuk, hujan, atau antrean dapur panjang; batching rute masih manual. |
-| Role | **Admin/Manajer Cabang** (KPI, CRUD pesanan & kurir, Auto-Assign, simulasi ETA, evaluasi MAE), **Kurir** (tugas aktif, update status `Diproses -> Diantar -> Tiba`), **Pelanggan** (buat pesanan simulasi & tracking ETA). |
+| Role | **Admin/Manajer Cabang** (KPI, CRUD pesanan & kurir, Auto-Assign, simulasi ETA, evaluasi MAE), **Kurir** (tugas aktif, update status `Menunggu -> Diproses -> Diantar -> Tiba`), **Pelanggan** (buat pesanan simulasi & tracking ETA). |
 | Fitur AI | Regresi (Linear Regression / Random Forest Regressor) dengan fitur `jarak_km`, `antrean_dapur`, `cuaca` (0=Cerah, 1=Hujan), `jam_sibuk` (0=Normal, 1=Jam Sibuk). Target: ETA (menit, dibulatkan). Label risiko: **Aman** jika ETA <= 35 menit, **Risiko Telat** jika > 35 menit. |
 | Dataset & evaluasi | 200 baris riwayat pengiriman dummy, split 80% latih / 20% uji, metrik **MAE** (target < 4 menit). |
 | Auto-Assign | Mengelompokkan maksimal 2–3 pesanan berstatus `Menunggu` pada zona yang sama ke satu kurir berstatus `Tersedia`. |
@@ -23,7 +23,7 @@ Repo ini saat ini berada pada **Fase 2 — Modul AI**: fondasi proyek, koneksi P
 - **Backend:** Python, FastAPI, Uvicorn
 - **Database:** PostgreSQL (Neon) + SQLAlchemy 2.x + `psycopg2-binary`
 - **AI:** scikit-learn (`RandomForestRegressor`), numpy, pandas, joblib
-- **Keamanan password:** bcrypt
+- **Keamanan:** bcrypt untuk hash password; token sesi acak (`secrets.token_urlsafe(32)`) dengan role-based access control (tanpa API key/secret yang di-hardcode)
 - **Frontend (Fase 4):** HTML + Tailwind CSS (CDN) + Chart.js
 
 ## Struktur Proyek
@@ -34,17 +34,31 @@ project_domino_pizza/
 │   ├── __init__.py
 │   ├── config.py        # Memuat .env & normalisasi DATABASE_URL ke driver psycopg2
 │   ├── database.py      # Engine, SessionLocal, Base (naming convention), get_db()
-│   ├── models.py        # ORM: users, couriers, delivery_batches, orders, historical_deliveries
+│   ├── models.py        # ORM: users, user_sessions, couriers, delivery_batches, orders, historical_deliveries
 │   ├── security.py      # hash_password() & verify_password() dengan bcrypt
-│   ├── main.py          # Aplikasi FastAPI: GET /, GET /health, include router AI
+│   ├── auth.py          # Token sesi acak, hashing token, dependency RBAC (require_admin/kurir/pelanggan)
+│   ├── main.py          # Aplikasi FastAPI: GET /, GET /health, include seluruh router
 │   ├── ml/
 │   │   ├── __init__.py  # Ekspor fungsi modul AI
 │   │   └── eta.py       # RandomForestRegressor: load data, train, evaluasi MAE, prediksi
 │   ├── routers/
 │   │   ├── __init__.py
-│   │   └── ai.py        # Endpoint /api/ai/predict, /api/ai/evaluate, /api/ai/train
+│   │   ├── auth.py      # /api/auth/login, /me, /logout
+│   │   ├── admin.py     # CRUD /api/admin/orders & /couriers, /auto-assign, /batches
+│   │   ├── kurir.py     # /api/kurir/deliveries, /batches/{id}, /orders/{id}/status
+│   │   ├── pelanggan.py # /api/pelanggan/orders & /orders/{id}/tracking
+│   │   └── ai.py        # Endpoint /api/ai/predict, /evaluate, /train (khusus admin)
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── serializers.py # Serialisasi ORM -> skema respons (order, batch, courier, tracking)
+│   │   ├── orders.py    # Eager loading, sinkronisasi status batch/kurir, prediksi ETA, deteksi jam sibuk
+│   │   └── auto_assign.py # Algoritma Auto-Assign & batching maksimal 3 pesanan se-zona
 │   └── schemas/
 │       ├── __init__.py
+│       ├── auth.py      # Skema login, user, token
+│       ├── orders.py    # Skema pesanan, tracking, order pelanggan
+│       ├── couriers.py  # Skema CRUD kurir
+│       ├── delivery.py  # Skema batch, Auto-Assign, update status kurir
 │       └── ai.py        # Skema request/response Pydantic modul AI
 ├── models/              # Artefak model hasil pelatihan (DIABAIKAN Git)
 │   ├── eta_random_forest.joblib
@@ -62,13 +76,22 @@ project_domino_pizza/
 
 | Tabel | Kolom utama | Relasi |
 |---|---|---|
-| `users` | `id` PK, `username` (unik), `password_hash`, `role` (`admin`/`kurir`/`pelanggan`), `nama_lengkap`, `created_at` | 1–1 opsional ke `couriers` |
+| `users` | `id` PK, `username` (unik), `password_hash`, `role` (`admin`/`kurir`/`pelanggan`), `nama_lengkap`, `created_at` | 1–1 opsional ke `couriers`; 1–N ke `user_sessions` |
+| `user_sessions` | `id` PK, `user_id` FK, `token_hash` (SHA-256, unik, terindeks), `expires_at`, `created_at` | `user_id -> users.id` (CASCADE) |
 | `couriers` | `id` PK, `user_id` FK (nullable, unik), `nama_kurir`, `status` (`Tersedia`/`Mengantar`), `total_antaran`, `created_at` | `user_id -> users.id` (SET NULL) |
-| `delivery_batches` | `id` PK, `courier_id` FK, `zona`, `status_batch` (`Aktif`/`Selesai`), `waktu_dibuat` | `courier_id -> couriers.id` |
+| `delivery_batches` | `id` PK, `courier_id` FK, `zona`, `status_batch` (`Aktif`/`Selesai`), `waktu_dibuat` | `courier_id -> couriers.id` (RESTRICT) |
 | `orders` | `id` PK, `customer_name`, `menu_summary`, `zona`, `jarak_km`, `cuaca`, `jam_sibuk`, `antrean_dapur`, `predicted_eta`, `risk_label` (`Aman`/`Risiko Telat`), `status` (`Menunggu`/`Diproses`/`Diantar`/`Tiba`), `batch_id` FK (nullable), `created_at` | `batch_id -> delivery_batches.id` (SET NULL) |
 | `historical_deliveries` | `id` PK, `jarak_km`, `antrean_dapur`, `cuaca`, `jam_sibuk`, `waktu_aktual_menit` | — |
 
 Seluruh kolom biner `cuaca` dan `jam_sibuk` dibatasi `CHECK IN (0, 1)`, `jarak_km > 0`, dan nilai antrean/ETA tidak negatif. Enum disimpan sebagai tipe enum native PostgreSQL.
+
+> **Pembaruan skema dari Fase 1/2:** tabel `user_sessions` adalah tabel baru di Fase 3. Jika database sudah berisi data lama dan Anda tidak ingin menjalankan ulang `seed.py` (yang bersifat destruktif), buat tabel yang belum ada dengan:
+>
+> ```powershell
+> .\.venv\Scripts\python.exe -c "from app.database import Base, engine; import app.models; Base.metadata.create_all(bind=engine)"
+> ```
+>
+> Perintah ini hanya menambahkan tabel yang belum ada tanpa menghapus data. Untuk instalasi baru, cukup jalankan `seed.py`.
 
 ## Persiapan & Menjalankan
 
@@ -98,7 +121,7 @@ Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang
    python seed.py
    ```
 
-   > **PERINGATAN:** `seed.py` menjalankan `drop_all` + `create_all`, sehingga seluruh tabel dihapus lalu dibuat ulang. Jalankan hanya untuk lingkungan pengembangan/demo.
+   > **PERINGATAN:** `seed.py` menjalankan `drop_all` + `create_all`, sehingga seluruh tabel (termasuk `user_sessions`) dihapus lalu dibuat ulang. Jalankan hanya untuk lingkungan pengembangan/demo.
 
 4. **Latih model AI (opsional, disarankan)**
 
@@ -116,10 +139,233 @@ Prasyarat: Python 3.10+ (disarankan 3.11/3.12) dan database PostgreSQL/Neon yang
 
    - `GET http://127.0.0.1:8000/` — info layanan
    - `GET http://127.0.0.1:8000/health` — cek koneksi database (`200` jika terhubung, `503` jika gagal)
-   - `POST http://127.0.0.1:8000/api/ai/predict` — prediksi ETA & label risiko
-   - `GET http://127.0.0.1:8000/api/ai/evaluate` — metrik evaluasi model (MAE pada data uji)
-   - `POST http://127.0.0.1:8000/api/ai/train` — latih ulang model dari data historis
-   - `GET http://127.0.0.1:8000/docs` — dokumentasi interaktif Swagger UI
+   - `GET http://127.0.0.1:8000/docs` — dokumentasi interaktif Swagger UI (klik **Authorize** dan masukkan access token)
+
+## Autentikasi & Otorisasi
+
+Login sederhana berbasis role tanpa API key atau secret yang di-hardcode:
+
+1. Klien mengirim `username` + `password` ke `POST /api/auth/login`.
+2. Server memverifikasi password terhadap hash bcrypt di tabel `users`.
+3. Server membuat token acak 256-bit dengan `secrets.token_urlsafe(32)` dan menyimpan **hanya hash SHA-256**-nya di tabel `user_sessions` (token mentah tidak pernah disimpan di database).
+4. Klien mengirim token pada setiap request berikutnya melalui header `Authorization: Bearer <token>`.
+5. Token berlaku **12 jam**. Logout menghapus sesi terkait sehingga token langsung tidak berlaku. Sesi kedaluwarsa ditolak dengan HTTP `401` dan dibersihkan otomatis.
+
+| Role | Username demo | Password demo | Akses |
+|---|---|---|---|
+| `admin` | `admin` | `admin123` | `/api/admin/*` dan `/api/ai/*` |
+| `kurir` | `kurir` | `kurir123` | `/api/kurir/*` (tertaut ke data kurir #1, Budi Santoso) |
+| `pelanggan` | `pelanggan` | `pelanggan123` | `/api/pelanggan/*` (Rina Wijaya) |
+
+- Tanpa token / token tidak valid / kedaluwarsa → HTTP `401`.
+- Token valid tetapi role tidak sesuai → HTTP `403`.
+- Endpoint `/api/auth/me` dan `/api/auth/logout` dapat diakses semua role yang sudah login.
+- Role ditentukan dari akun di database (tidak dapat dipilih bebas dari body request).
+
+## Daftar Endpoint API
+
+### Info & Autentikasi
+
+| Method | Path | Akses | Keterangan |
+|---|---|---|---|
+| `GET` | `/` | Publik | Info layanan & versi |
+| `GET` | `/health` | Publik | Cek koneksi database |
+| `POST` | `/api/auth/login` | Publik | Login, kembalikan `access_token`, `expires_at`, dan profil `user` |
+| `GET` | `/api/auth/me` | Semua role | Profil pengguna yang sedang login |
+| `POST` | `/api/auth/logout` | Semua role | Cabut token sesi saat ini |
+
+### Admin
+
+| Method | Path | Keterangan |
+|---|---|---|
+| `GET` | `/api/admin/orders` | Daftar seluruh pesanan; filter opsional `?status=`, `?zona=`, `?batch_id=` |
+| `POST` | `/api/admin/orders` | Buat pesanan baru (`201`); ETA & label risiko dihitung otomatis oleh AI |
+| `GET` | `/api/admin/orders/{order_id}` | Detail pesanan |
+| `PATCH` / `PUT` | `/api/admin/orders/{order_id}` | Perbarui pesanan (partial update); recompute ETA bila fitur AI berubah |
+| `DELETE` | `/api/admin/orders/{order_id}` | Hapus pesanan; batch terkait disinkronkan ulang |
+| `GET` | `/api/admin/couriers` | Daftar seluruh kurir + beban aktif; filter opsional `?status=` |
+| `POST` | `/api/admin/couriers` | Tambah kurir (`201`); opsional `username` + `password` untuk sekaligus membuat akun login kurir |
+| `GET` | `/api/admin/couriers/{courier_id}` | Detail kurir |
+| `PATCH` / `PUT` | `/api/admin/couriers/{courier_id}` | Perbarui nama/status/total antaran kurir |
+| `DELETE` | `/api/admin/couriers/{courier_id}` | Hapus kurir yang belum memiliki riwayat batch |
+| `POST` | `/api/admin/auto-assign` | Kelompokkan pesanan `Menunggu` se-zona (maks. 3) ke kurir `Tersedia` |
+| `GET` | `/api/admin/batches` | Daftar batch pengantaran; filter opsional `?status_batch=`, `?courier_id=` |
+| `GET` | `/api/admin/batches/{batch_id}` | Detail batch beserta daftar pesanannya |
+
+### Kurir
+
+| Method | Path | Keterangan |
+|---|---|---|
+| `GET` | `/api/kurir/deliveries` | Data kurir + daftar batch `Aktif` (urut zona) + total pesanan aktif |
+| `GET` | `/api/kurir/batches/{batch_id}` | Detail batch milik kurir yang login (`403` jika batch kurir lain) |
+| `PATCH` / `PUT` | `/api/kurir/orders/{order_id}/status` | Update status berurutan `Menunggu -> Diproses -> Diantar -> Tiba` |
+
+### Pelanggan
+
+| Method | Path | Keterangan |
+|---|---|---|
+| `POST` | `/api/pelanggan/orders` | Buat pesanan baru (`201`) dengan ETA & risiko dari AI |
+| `GET` | `/api/pelanggan/orders` | Daftar pesanan milik pelanggan yang login (terbaru dulu) |
+| `GET` | `/api/pelanggan/orders/{order_id}/tracking` | Tracking pesanan: status, ETA, risiko, kurir, dan progres 4 tahap |
+| `GET` | `/api/pelanggan/orders/{order_id}` | Alias untuk tracking pesanan |
+
+### Modul AI (khusus Admin)
+
+| Method | Path | Keterangan |
+|---|---|---|
+| `POST` | `/api/ai/predict` | Prediksi ETA & label risiko dari fitur input |
+| `GET` | `/api/ai/evaluate` | Metrik evaluasi model, terutama MAE; `?retrain=true` untuk latih ulang |
+| `POST` | `/api/ai/train` | Latih ulang model dari tabel `historical_deliveries` |
+
+## Alur Bisnis & Aturan Validasi
+
+### Auto-Assign (`POST /api/admin/auto-assign`)
+
+1. Ambil pesanan berstatus `Menunggu` yang **belum memiliki batch** (`batch_id IS NULL`), urut FIFO (`created_at`, `id`).
+2. Kelompokkan per zona; setiap kelompok dipecah menjadi batch berisi maksimal **3 pesanan**.
+3. Batch kandidat diurutkan berdasarkan pesanan tertua di dalamnya.
+4. Ambil kurir berstatus `Tersedia`, urut berdasarkan `total_antaran` terkecil lalu `id` terkecil (beban paling ringan).
+5. Setiap batch yang dibuat dicatat di `delivery_batches` (`status_batch = Aktif`), pesanan ditautkan ke batch (status pesanan **tetap `Menunggu`** agar kurir memulai transisi dari `Menunggu -> Diproses`), dan kurir berubah menjadi `Mengantar`.
+6. Aman dipanggil berulang: pesanan yang sudah memiliki batch tidak ditugaskan dua kali. Jika tidak ada pesanan menunggu atau kurir tersedia, respons tetap `200` dengan `batches_created: 0`.
+
+Respons berisi `message`, `batches_created`, `orders_assigned`, `batches` (`id`, `courier_id`, `courier_name`, `zona`, `status_batch`, `order_ids`, `jumlah_pesanan`), dan `remaining_waiting_orders`.
+
+Contoh kondisi seed (4 pesanan `Menunggu` di 4 zona berbeda, 2 kurir `Tersedia`: Joko dengan total antaran 73 dan Siti dengan 96): Auto-Assign membuat 2 batch berisi 1 pesanan masing-masing (Joko mendapat pesanan tertua zona Barat, Siti mendapat pesanan berikutnya zona Selatan), lalu `remaining_waiting_orders = 2`.
+
+### Integritas Status & Batch (Admin)
+
+- `batch_id IS NULL` hanya boleh untuk pesanan berstatus `Menunggu`.
+- Pesanan non-`Menunggu` wajib memiliki `batch_id` (selain itu `409`).
+- Zona pesanan harus sama dengan zona batch tujuannya (`409` jika berbeda).
+- Pesanan tidak dapat ditambahkan ke batch berstatus `Selesai` (`409`).
+- Jika fitur AI (`jarak_km`, `antrean_dapur`, `cuaca`, `jam_sibuk`) diubah, `predicted_eta` dan `risk_label` dihitung ulang otomatis.
+- Setiap perubahan status/batch/hapus pesanan menyinkronkan batch lama & baru:
+  - Batch menjadi `Selesai` bila tidak punya pesanan atau seluruh pesanannya `Tiba`; selain itu `Aktif`.
+  - Batch belum selesai → kurir `Mengantar`.
+  - Batch selesai → kurir kembali `Tersedia` hanya jika tidak ada batch `Aktif` lain.
+- Kurir tidak dapat diubah menjadi `Tersedia` selama masih memiliki pesanan aktif yang belum `Tiba` (`409`).
+- Kurir yang masih memiliki riwayat batch tidak dapat dihapus (`409`, FK `RESTRICT`). Kurir baru tanpa batch dapat dihapus; akun login tertaut (jika ada) ikut dihapus.
+- Saat membuat kurir dengan akun login, `username` dan `password` harus diisi bersamaan (password minimal 6 karakter, username unik).
+
+### Alur Kurir
+
+- Kurir hanya dapat mengakses/mengubah pesanan pada batch miliknya sendiri (`403` untuk batch/order kurir lain).
+- Transisi status wajib berurutan: `Menunggu -> Diproses -> Diantar -> Tiba`.
+- Transisi yang melompat, mundur, atau mengulang status yang sama ditolak `409`.
+- Setiap pesanan yang menjadi `Tiba` menambah `total_antaran` kurir sebanyak 1.
+- Saat seluruh pesanan dalam batch sudah `Tiba`, batch menjadi `Selesai` dan kurir otomatis kembali `Tersedia` (kecuali masih memiliki batch `Aktif` lain).
+- Respons update berisi data pesanan + `courier_status`, `batch_completed`, `courier_released`, `next_status`, dan `message`.
+
+### Alur Pelanggan
+
+- `customer_name` pesanan baru selalu diambil dari `nama_lengkap` akun pelanggan yang login.
+- Field wajib: `menu_summary`, `zona`, `jarak_km`, `cuaca`.
+- `jam_sibuk` opsional; jika tidak diisi, dideteksi otomatis dari jam WIB (11:00–13:00 dan 17:00–20:00 dianggap jam sibuk).
+- `antrean_dapur` opsional; jika tidak diisi, dihitung otomatis dari jumlah pesanan aktif di dapur (status `Menunggu` atau `Diproses`) saat pemesanan dibuat.
+- ETA dan label risiko dihitung memakai model Random Forest.
+- Daftar pesanan pelanggan difilter berdasarkan nama pelanggan akun yang login. Tracking dapat dilakukan berdasarkan ID pesanan (mode simulasi), menampilkan 4 tahap progres: `Menunggu`, `Diproses`, `Diantar`, `Tiba`.
+
+## Contoh Pemakaian Endpoint
+
+```powershell
+# 1. Login admin dan simpan token
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/login `
+  -ContentType "application/json" `
+  -Body '{"username": "admin", "password": "admin123"}'
+$headers = @{ Authorization = "Bearer $($login.access_token)" }
+
+# Profil pengguna aktif
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/auth/me -Headers $headers
+
+# 2. Prediksi ETA (khusus admin)
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/ai/predict `
+  -Headers $headers -ContentType "application/json" `
+  -Body '{"jarak_km": 4.2, "antrean_dapur": 8, "cuaca": 1, "jam_sibuk": 1}'
+# -> predicted_eta: 38, risk_label: "Risiko Telat"
+
+# Evaluasi model (MAE pada data uji)
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/ai/evaluate -Headers $headers
+
+# 3. Auto-Assign pesanan Menunggu ke kurir Tersedia
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/admin/auto-assign -Headers $headers
+
+# 4. Buat pesanan baru sebagai admin
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/admin/orders `
+  -Headers $headers -ContentType "application/json" `
+  -Body '{"customer_name":"Budi Pelanggan","menu_summary":"Pizza Pepperoni Large","zona":"Utara","jarak_km":3.4,"cuaca":0,"jam_sibuk":1,"antrean_dapur":10}'
+
+# 5. Tambah kurir sekaligus akun login kurir
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/admin/couriers `
+  -Headers $headers -ContentType "application/json" `
+  -Body '{"nama_kurir":"Rizky Maulana","status":"Tersedia","username":"rizky","password":"rahasia123"}'
+
+# 6. Logout (cabut token)
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/logout -Headers $headers
+```
+
+```powershell
+# Alur kurir: login, lihat tugas, update status pengantaran
+$klogin = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/login `
+  -ContentType "application/json" -Body '{"username": "kurir", "password": "kurir123"}'
+$kheaders = @{ Authorization = "Bearer $($klogin.access_token)" }
+
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/kurir/deliveries -Headers $kheaders
+
+# Transisi berurutan untuk pesanan #6 (batch Budi Santoso)
+Invoke-RestMethod -Method Patch -Uri http://127.0.0.1:8000/api/kurir/orders/6/status `
+  -Headers $kheaders -ContentType "application/json" -Body '{"status": "Diantar"}'
+Invoke-RestMethod -Method Patch -Uri http://127.0.0.1:8000/api/kurir/orders/6/status `
+  -Headers $kheaders -ContentType "application/json" -Body '{"status": "Tiba"}'
+```
+
+```powershell
+# Alur pelanggan: login, buat pesanan (ETA otomatis), tracking
+$plogin = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/auth/login `
+  -ContentType "application/json" -Body '{"username": "pelanggan", "password": "pelanggan123"}'
+$pheaders = @{ Authorization = "Bearer $($plogin.access_token)" }
+
+$order = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/pelanggan/orders `
+  -Headers $pheaders -ContentType "application/json" `
+  -Body '{"menu_summary": "Pizza Pepperoni Large + 2x Cola", "zona": "Utara", "jarak_km": 3.4, "cuaca": 0}'
+$order | Select-Object id, predicted_eta, risk_label, status
+
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/pelanggan/orders/$($order.id)/tracking" -Headers $pheaders
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/pelanggan/orders -Headers $pheaders
+```
+
+Contoh respons `GET /api/pelanggan/orders/{order_id}/tracking`:
+
+```json
+{
+  "id": 14,
+  "customer_name": "Rina Wijaya",
+  "menu_summary": "Pizza Pepperoni Large + 2x Cola",
+  "zona": "Utara",
+  "jarak_km": 3.4,
+  "cuaca": 0,
+  "jam_sibuk": 0,
+  "antrean_dapur": 7,
+  "predicted_eta": 29,
+  "risk_label": "Aman",
+  "status": "Menunggu",
+  "batch_id": null,
+  "batch_zona": null,
+  "batch_status": null,
+  "courier_id": null,
+  "courier_name": null,
+  "created_at": "2026-12-23T02:40:00+00:00",
+  "current_step": 0,
+  "progress": [
+    {"status": "Menunggu", "label": "Pesanan diterima dan masuk antrean dapur", "completed": true},
+    {"status": "Diproses", "label": "Pesanan sedang diproses di dapur", "completed": false},
+    {"status": "Diantar", "label": "Pesanan sedang diantar oleh kurir", "completed": false},
+    {"status": "Tiba", "label": "Pesanan telah tiba di alamat pelanggan", "completed": false}
+  ],
+  "is_completed": false
+}
+```
+
+> Nilai `predicted_eta`, `antrean_dapur`, dan `created_at` adalah ilustrasi; nilai aktual dihitung saat runtime.
 
 ## Modul AI Prediksi ETA
 
@@ -154,22 +400,6 @@ hasil = predict_eta(jarak_km=4.2, antrean_dapur=8, cuaca=1, jam_sibuk=1)
 # EtaPrediction(predicted_eta=38, risk_label=<RiskLabel.RISIKO_TELAT: 'Risiko Telat'>)
 ```
 
-**Contoh pemakaian endpoint:**
-
-```powershell
-# Prediksi ETA
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/ai/predict `
-  -ContentType "application/json" `
-  -Body '{"jarak_km": 4.2, "antrean_dapur": 8, "cuaca": 1, "jam_sibuk": 1}'
-# -> predicted_eta: 38, risk_label: "Risiko Telat"
-
-# Evaluasi model (MAE pada data uji)
-Invoke-RestMethod -Uri http://127.0.0.1:8000/api/ai/evaluate
-
-# Paksa latih ulang lalu evaluasi
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/ai/evaluate?retrain=true"
-```
-
 Contoh respons `GET /api/ai/evaluate`:
 
 ```json
@@ -193,7 +423,7 @@ Contoh respons `GET /api/ai/evaluate`:
 }
 ```
 
-> `GET /api/ai/evaluate` mengembalikan metrik tersimpan bila model sudah ada. Gunakan `?retrain=true` atau `POST /api/ai/train` setelah data historis berubah agar model dan metrik diperbarui. Input tidak valid (jarak <= 0, antrean < 0, cuaca/jam_sibuk bukan 0/1) ditolak dengan HTTP `422`.
+> `GET /api/ai/evaluate` mengembalikan metrik tersimpan bila model sudah ada. Gunakan `?retrain=true` atau `POST /api/ai/train` setelah data historis berubah agar model dan metrik diperbarui. Input tidak valid (jarak <= 0, antrean < 0, cuaca/jam_sibuk bukan 0/1) ditolak dengan HTTP `422`. Sejak Fase 3, seluruh endpoint `/api/ai/*` hanya dapat diakses admin yang sudah login.
 
 ## Akun Demo
 
@@ -203,7 +433,7 @@ Contoh respons `GET /api/ai/evaluate`:
 | Kurir | `kurir` | `kurir123` | Budi Santoso (tertaut ke kurir #1) |
 | Pelanggan | `pelanggan` | `pelanggan123` | Rina Wijaya |
 
-Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial di atas hanya untuk demonstrasi.
+Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial di atas hanya untuk demonstrasi. Admin juga dapat membuat akun kurir baru melalui `POST /api/admin/couriers` dengan menyertakan `username` dan `password`.
 
 ## Data Hasil Seeding
 
@@ -213,18 +443,22 @@ Password disimpan sebagai hash bcrypt di kolom `users.password_hash`. Kredensial
 - **12 pesanan aktif** yang tersebar di 5 zona (Utara 3, Selatan 2, Timur 2, Barat 1, Pusat 4):
   - Status: `Menunggu` 4 (belum punya batch, siap di-Auto-Assign), `Diproses` 3, `Diantar` 3, `Tiba` 2.
   - Label risiko: `Aman` 6, `Risiko Telat` 6.
+- Tabel `user_sessions` kosong setelah seeding (sesi dibuat saat login).
 
-> Nilai `predicted_eta` dan `risk_label` pada 12 pesanan seed dihitung dengan heuristik placeholder di `seed.py` agar data awal konsisten. Prediksi untuk pesanan baru wajib menggunakan modul AI (`predict_eta` / `POST /api/ai/predict`) yang telah tersedia.
+> Nilai `predicted_eta` dan `risk_label` pada 12 pesanan seed dihitung dengan heuristik placeholder di `seed.py` agar data awal konsisten. Prediksi untuk pesanan baru (admin maupun pelanggan) menggunakan modul AI (`predict_eta`) yang telah tersedia.
 
 ## Keamanan & Integritas Data
 
 - `.env` masuk `.gitignore`; hanya `.env.example` berisi placeholder yang boleh di-commit.
-- Tidak ada kredensial asli yang ditulis di kode maupun dokumentasi.
+- Tidak ada kredensial asli maupun API key/secret yang ditulis di kode maupun dokumentasi.
+- Password di-hash dengan bcrypt; token sesi dibuat acak secara kriptografis dan hanya disimpan sebagai hash SHA-256 di database.
+- Endpoint dilindungi bearer token + pengecekan role (401/403); data kurir & pelanggan dibatasi sesuai kepemilikan.
 - Semua nama pelanggan, nomor, dan alamat adalah data dummy.
 
-## Rencana Fase Berikutnya
+## Status & Rencana Fase
 
+- ~~**Fase 1 — Fondasi & Database:** skema PostgreSQL, model ORM, seeder data dummy, `/health`.~~ (selesai)
 - ~~**Fase 2 — Modul AI:** pelatihan model regresi, penyimpanan model, endpoint prediksi ETA, dan evaluasi MAE.~~ (selesai)
-- **Fase 3 — Logika Bisnis & Auto-Assign:** CRUD pesanan/kurir, batching maksimal 3 pesanan sezona ke kurir `Tersedia`, pembaruan status pengiriman, dan integrasi prediksi ETA ke pesanan baru.
+- ~~**Fase 3 — Logika Bisnis & Auto-Assign:** autentikasi berbasis role, CRUD pesanan/kurir, batching maksimal 3 pesanan se-zona ke kurir `Tersedia`, pembaruan status pengiriman berurutan dengan auto-release, pemesanan pelanggan dengan ETA AI, dan tracking.~~ (selesai)
 - **Fase 4 — Antarmuka:** 10 halaman sesuai Bagian 8 PRD dengan Tailwind CSS dan Chart.js.
 - **Fase 5 — Pengujian & Dokumentasi:** uji black-box, log proses, dan repositori Git yang rapi.

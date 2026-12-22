@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.auth import require_admin
 from app.database import get_db
 from app.ml import (
     InsufficientTrainingDataError,
@@ -18,7 +19,11 @@ from app.schemas.ai import (
     EtaPredictResponse,
 )
 
-router = APIRouter(prefix="/api/ai", tags=["AI Prediksi ETA"])
+router = APIRouter(
+    prefix="/api/ai",
+    tags=["AI Prediksi ETA"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.post(

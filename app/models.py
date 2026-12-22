@@ -1,6 +1,6 @@
 """Model ORM untuk skema database Domino's Smart Delivery ETA & Route Helper.
 
-Tabel: users, couriers, orders, delivery_batches, historical_deliveries.
+Tabel: users, user_sessions, couriers, orders, delivery_batches, historical_deliveries.
 """
 
 from __future__ import annotations
@@ -76,6 +76,29 @@ class User(Base):
     )
 
     courier: Mapped["Courier | None"] = relationship(back_populates="user")
+    sessions: Mapped[list["UserSession"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class UserSession(Base):
+    """Sesi login berbasis token acak (hanya hash token yang disimpan di database)."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    user: Mapped["User"] = relationship(back_populates="sessions")
 
 
 class Courier(Base):
