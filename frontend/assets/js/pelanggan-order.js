@@ -22,6 +22,15 @@
     { name: 'Pusat', range: '1–4 km', distance: 2.4 }
   ];
 
+  const ADDRESSES = [
+    { id: 'sudirman', label: 'Jl. Sudirman No. 12', zone: 'Pusat', distance: 2.4 },
+    { id: 'thamrin', label: 'Jl. Thamrin No. 5', zone: 'Pusat', distance: 1.5 },
+    { id: 'ahmad-yani', label: 'Jl. Ahmad Yani No. 20', zone: 'Utara', distance: 4.2 },
+    { id: 'diponegoro', label: 'Jl. Diponegoro No. 8', zone: 'Timur', distance: 5.0 },
+    { id: 'gatot-subroto', label: 'Jl. Gatot Subroto No. 15', zone: 'Selatan', distance: 3.8 },
+    { id: 'pahlawan', label: 'Jl. Pahlawan No. 3', zone: 'Barat', distance: 6.0 }
+  ];
+
   const WEATHER = [
     { value: 0, label: 'Cerah', desc: 'Pengantaran normal', icon: 'sun' },
     { value: 1, label: 'Hujan', desc: 'Waktu tempuh bertambah', icon: 'rain' }
@@ -31,8 +40,11 @@
     form: document.getElementById('order-form'),
     alert: document.getElementById('order-alert'),
     menuGrid: document.getElementById('menu-grid'),
+    addressGrid: document.getElementById('address-grid'),
     zoneGrid: document.getElementById('zone-grid'),
     weatherGrid: document.getElementById('weather-grid'),
+    manualToggle: document.getElementById('manual-toggle'),
+    manualPanel: document.getElementById('manual-panel'),
     jarak: document.getElementById('jarak-input'),
     jarakHint: document.getElementById('jarak-hint'),
     reset: document.getElementById('order-reset'),
@@ -47,9 +59,12 @@
   const state = {
     user: null,
     quantities: Object.fromEntries(MENU.map((item) => [item.id, 0])),
-    zone: 'Utara',
-    jarak: 3.4,
+    addressId: ADDRESSES[0].id,
+    zone: ADDRESSES[0].zone,
+    jarak: ADDRESSES[0].distance,
     cuaca: 0,
+    manualOpen: false,
+    manualOverride: false,
     submitting: false
   };
 
@@ -61,6 +76,14 @@
 
   function formatRupiah(value) {
     return rupiah.format(Number(value) || 0);
+  }
+
+  function formatKm(value) {
+    return `${D.fmt.decimal(value, 1)} km`;
+  }
+
+  function currentAddress() {
+    return ADDRESSES.find((address) => address.id === state.addressId) || null;
   }
 
   function selectedItems() {
@@ -115,13 +138,32 @@
     }).join('');
   }
 
+  function renderAddresses() {
+    el.addressGrid.innerHTML = ADDRESSES.map((address) => {
+      const active = !state.manualOverride && state.addressId === address.id;
+      const km = formatKm(address.distance);
+      return `
+        <button type="button" class="choice-card address-card${active ? ' is-selected' : ''}" data-address="${address.id}" aria-pressed="${active}" aria-label="${D.escapeHtml(`${address.label}, zona ${address.zone}, jarak ${km}`)}">
+          <span class="choice-icon">${D.icon('mapPin', 'h-4 w-4')}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[13px] font-extrabold leading-snug text-domino-navy">${D.escapeHtml(address.label)}</span>
+            <span class="mt-1.5 flex items-center gap-2 whitespace-nowrap">
+              <span class="badge badge-slate">${D.escapeHtml(address.zone)}</span>
+              <span class="address-km">${km}</span>
+            </span>
+          </span>
+          <span class="address-check" aria-hidden="true">${D.icon('check', 'h-3.5 w-3.5')}</span>
+        </button>`;
+    }).join('');
+  }
+
   function renderZones() {
     el.zoneGrid.innerHTML = ZONES.map((zone) => `
       <button type="button" class="choice-card${state.zone === zone.name ? ' is-selected' : ''}" data-zone="${zone.name}" aria-pressed="${state.zone === zone.name}">
         <span class="choice-icon">${D.icon('mapPin', 'h-4 w-4')}</span>
         <span class="min-w-0">
           <span class="block text-[12.5px] font-extrabold text-domino-navy">${zone.name}</span>
-          <span class="block text-[10.5px] font-medium text-slate-400">${zone.range}</span>
+          <span class="block text-[10.5px] font-medium text-slate-400 whitespace-nowrap">${zone.range}</span>
         </span>
       </button>`).join('');
   }
@@ -135,6 +177,14 @@
           <span class="block text-[10.5px] font-medium text-slate-400">${weather.desc}</span>
         </span>
       </button>`).join('');
+  }
+
+  function syncAddressButtons() {
+    el.addressGrid.querySelectorAll('[data-address]').forEach((button) => {
+      const active = !state.manualOverride && button.dataset.address === state.addressId;
+      button.classList.toggle('is-selected', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
   function syncZoneButtons() {
@@ -193,21 +243,32 @@
     }
     el.summaryTotal.textContent = formatRupiah(total);
     const distance = Number(state.jarak);
-    const distanceText = Number.isFinite(distance) && distance > 0 ? `${D.fmt.decimal(distance, 1)} km` : '—';
+    const distanceText = Number.isFinite(distance) && distance > 0 ? formatKm(distance) : '—';
     const weather = state.cuaca === 1 ? 'Hujan' : 'Cerah';
+    const address = currentAddress();
+    const locationText = address ? address.label : 'Manual (simulasi)';
     el.summaryMeta.innerHTML = `
+      <div class="flex items-start justify-between gap-3"><span class="shrink-0">Alamat</span><span class="max-w-[190px] text-right font-bold leading-snug text-domino-navy">${D.escapeHtml(locationText)}</span></div>
       <div class="flex items-center justify-between gap-3"><span>Zona</span><span class="font-bold text-domino-navy">${D.escapeHtml(state.zone)}</span></div>
-      <div class="flex items-center justify-between gap-3"><span>Jarak</span><span class="font-bold text-domino-navy">${distanceText}</span></div>
+      <div class="flex items-center justify-between gap-3"><span>Jarak</span><span class="font-bold text-domino-navy whitespace-nowrap">${distanceText}</span></div>
       <div class="flex items-center justify-between gap-3"><span>Cuaca</span><span class="inline-flex items-center gap-1.5 font-bold text-domino-navy">${D.icon(state.cuaca === 1 ? 'rain' : 'sun', 'h-3.5 w-3.5 text-domino-blue')}${weather}</span></div>`;
   }
 
   function renderAll() {
     renderMenu();
+    renderAddresses();
     renderZones();
     renderWeather();
     renderCustomer();
     renderSummary();
     syncDistanceChips();
+    setManualOpen(state.manualOpen);
+  }
+
+  function setManualOpen(open) {
+    state.manualOpen = Boolean(open);
+    if (el.manualPanel) el.manualPanel.hidden = !state.manualOpen;
+    if (el.manualToggle) el.manualToggle.setAttribute('aria-expanded', state.manualOpen ? 'true' : 'false');
   }
 
   function updateMenuCard(id) {
@@ -234,13 +295,33 @@
     D.hideFormAlert(el.alert);
   }
 
+  function selectAddress(id) {
+    const address = ADDRESSES.find((entry) => entry.id === id);
+    if (!address) return;
+    state.addressId = address.id;
+    state.zone = address.zone;
+    state.jarak = address.distance;
+    state.manualOverride = false;
+    el.jarak.value = address.distance.toFixed(1);
+    el.jarakHint.textContent = `Terisi otomatis dari ${address.label}: zona ${address.zone}, jarak ${formatKm(address.distance)}.`;
+    setManualOpen(false);
+    syncAddressButtons();
+    syncZoneButtons();
+    syncDistanceChips();
+    renderSummary();
+    D.hideFormAlert(el.alert);
+  }
+
   function selectZone(name) {
     const zone = ZONES.find((entry) => entry.name === name);
     if (!zone) return;
     state.zone = zone.name;
     state.jarak = zone.distance;
+    state.addressId = null;
+    state.manualOverride = true;
     el.jarak.value = zone.distance.toFixed(1);
-    el.jarakHint.textContent = `Jarak ${zone.distance.toFixed(1)} km disarankan untuk zona ${zone.name}. Anda tetap bisa mengubahnya manual.`;
+    el.jarakHint.textContent = `Jarak ${zone.distance.toFixed(1)} km disarankan untuk zona ${zone.name}. Anda tetap bisa mengubahnya manual (0,5–100 km).`;
+    syncAddressButtons();
     syncZoneButtons();
     syncDistanceChips();
     renderSummary();
@@ -258,18 +339,25 @@
     const distance = Number(value);
     if (!Number.isFinite(distance)) return;
     state.jarak = distance;
+    state.addressId = null;
+    state.manualOverride = true;
     el.jarak.value = String(distance);
+    syncAddressButtons();
     syncDistanceChips();
     renderSummary();
   }
 
   function resetForm() {
+    const defaultAddress = ADDRESSES[0];
     Object.keys(state.quantities).forEach((id) => { state.quantities[id] = 0; });
-    state.zone = 'Utara';
-    state.jarak = 3.4;
+    state.addressId = defaultAddress.id;
+    state.zone = defaultAddress.zone;
+    state.jarak = defaultAddress.distance;
     state.cuaca = 0;
-    el.jarak.value = '3.4';
-    el.jarakHint.textContent = 'Jarak menyesuaikan zona yang dipilih dan dapat diubah manual (0,5–100 km).';
+    state.manualOverride = false;
+    state.manualOpen = false;
+    el.jarak.value = defaultAddress.distance.toFixed(1);
+    el.jarakHint.textContent = 'Jarak dapat diubah manual (0,5–100 km) untuk kebutuhan pengujian.';
     D.hideFormAlert(el.alert);
     renderAll();
     const firstAdd = el.menuGrid.querySelector('[data-qty="1"]');
@@ -294,6 +382,7 @@
     }
     const distance = Number(el.jarak.value);
     if (!Number.isFinite(distance) || distance < 0.5 || distance > 100) {
+      setManualOpen(true);
       showValidation('Jarak pengantaran harus berupa angka minimal 0,5 km dan maksimal 100 km.', el.jarak);
       return;
     }
@@ -341,6 +430,15 @@
         if (button) selectZone(button.dataset.zone);
       });
 
+      el.addressGrid.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-address]');
+        if (button) selectAddress(button.dataset.address);
+      });
+
+      el.manualToggle.addEventListener('click', () => {
+        setManualOpen(!state.manualOpen);
+      });
+
       el.weatherGrid.addEventListener('click', (event) => {
         const button = event.target.closest('[data-cuaca]');
         if (button) selectWeather(Number(button.dataset.cuaca));
@@ -353,6 +451,9 @@
       el.jarak.addEventListener('input', () => {
         const distance = Number(el.jarak.value);
         state.jarak = Number.isFinite(distance) ? distance : NaN;
+        state.addressId = null;
+        state.manualOverride = true;
+        syncAddressButtons();
         syncDistanceChips();
         renderSummary();
         D.hideFormAlert(el.alert);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pesan Baru · Domino's Smart Delivery</title>
-  <meta name="description" content="Pemesanan baru pelanggan Domino's Smart Delivery: pilih menu, zona dan jarak pengantaran, serta kondisi cuaca untuk prediksi ETA AI.">
+  <meta name="description" content="Pemesanan baru pelanggan Domino's Smart Delivery: pilih menu, alamat pengantaran, dan kondisi cuaca untuk prediksi ETA AI.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='2' width='32' height='36' rx='8.5' fill='%23fff'/%3E%3Cpath d='M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z' fill='%23E31837'/%3E%3Ccircle cx='20' cy='10' r='3' fill='%23fff'/%3E%3Cpath d='M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z' fill='%23006491'/%3E%3Ccircle cx='14' cy='30' r='2.4' fill='%23fff'/%3E%3Ccircle cx='26' cy='30' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
           <div class="min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-domino-red">Pemesanan Simulasi</p>
             <h2 class="mt-1.5 text-[1.5rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.75rem]">Buat Pesanan Baru</h2>
-            <p class="mt-1.5 max-w-2xl text-sm font-medium text-slate-500">Pilih menu, tentukan zona dan jarak pengantaran, lalu kondisi cuaca. Sistem akan menghitung prediksi ETA dan label risiko secara otomatis.</p>
+            <p class="mt-1.5 max-w-2xl text-sm font-medium text-slate-500">Pilih menu dan alamat pengantaran, lalu kondisi cuaca. Zona dan jarak terisi otomatis dari alamat yang dipilih, dan sistem akan menghitung prediksi ETA serta label risiko.</p>
           </div>
           <a href="/pelanggan/dashboard" class="btn btn-secondary shrink-0">
             <svg class="h-4 w-4 text-domino-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
@@ -50,43 +50,61 @@
               <div id="menu-grid" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-label="Daftar menu"></div>
             </section>
 
-            <!-- 2. Zona & jarak -->
-            <section class="card p-5 sm:p-6" aria-labelledby="zone-section-title">
+            <!-- 2. Alamat pengantaran -->
+            <section class="card p-5 sm:p-6" aria-labelledby="address-section-title">
               <div class="flex items-start gap-3">
                 <span class="step-number">2</span>
                 <div class="min-w-0">
-                  <h3 id="zone-section-title" class="text-[16px] font-extrabold tracking-tight text-domino-navy">Lokasi &amp; Jarak Pengantaran</h3>
-                  <p class="mt-1 text-xs font-medium text-slate-500">Tentukan zona alamat dan perkiraan jarak dari cabang ke lokasi Anda.</p>
+                  <h3 id="address-section-title" class="text-[16px] font-extrabold tracking-tight text-domino-navy">Alamat Pengantaran</h3>
+                  <p class="mt-1 text-xs font-medium text-slate-500">Pilih salah satu alamat simulasi. Zona dan jarak pengantaran akan terisi otomatis.</p>
                 </div>
               </div>
 
               <div class="mt-5">
-                <span id="zone-label" class="form-label">Zona Pengantaran</span>
-                <div id="zone-grid" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-labelledby="zone-label"></div>
+                <span id="address-label" class="form-label">Alamat Pengantaran</span>
+                <div id="address-grid" class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" role="group" aria-labelledby="address-label"></div>
+                <p id="address-hint" class="form-hint">Data alamat berikut merupakan simulasi untuk demo. Pilih salah satu untuk mengisi zona dan jarak secara otomatis.</p>
               </div>
 
-              <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] sm:items-end">
-                <div>
-                  <label for="jarak-input" class="form-label">Jarak Pengantaran</label>
-                  <div class="input-wrap has-trailing">
-                    <span class="input-icon" aria-hidden="true">
-                      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-                    </span>
-                    <input id="jarak-input" name="jarak_km" type="number" class="input" inputmode="decimal" min="0.5" max="100" step="0.1" value="3.4" required aria-describedby="jarak-hint">
-                    <span class="input-trailing !pointer-events-none !text-[11px] !font-bold !uppercase !tracking-[0.08em] !text-slate-400">km</span>
+              <div class="mt-4 border-t border-slate-100 pt-3">
+                <button type="button" id="manual-toggle" class="manual-toggle" aria-expanded="false" aria-controls="manual-panel">
+                  <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>
+                  <span>Atur zona &amp; jarak manual (mode simulasi)</span>
+                  <svg class="manual-chevron h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+
+                <div id="manual-panel" class="mt-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4" hidden>
+                  <p class="text-[11.5px] font-medium leading-relaxed text-slate-500">Gunakan mode ini hanya untuk pengujian. Memilih zona atau mengubah jarak akan menonaktifkan alamat preset.</p>
+
+                  <div class="mt-4">
+                    <span id="zone-label" class="form-label">Zona Pengantaran</span>
+                    <div id="zone-grid" class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-labelledby="zone-label"></div>
                   </div>
-                </div>
-                <div>
-                  <span class="form-label">Pilihan cepat</span>
-                  <div class="flex flex-wrap gap-2" role="group" aria-label="Pilihan cepat jarak">
-                    <button type="button" class="chip" data-distance="1.5">1,5 km</button>
-                    <button type="button" class="chip" data-distance="3">3 km</button>
-                    <button type="button" class="chip" data-distance="5">5 km</button>
-                    <button type="button" class="chip" data-distance="7.5">7,5 km</button>
+
+                  <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] sm:items-end">
+                    <div>
+                      <label for="jarak-input" class="form-label">Jarak Pengantaran</label>
+                      <div class="input-wrap has-trailing">
+                        <span class="input-icon" aria-hidden="true">
+                          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                        </span>
+                        <input id="jarak-input" name="jarak_km" type="number" class="input" inputmode="decimal" min="0.5" max="100" step="0.1" value="2.4" required aria-describedby="jarak-hint">
+                        <span class="input-trailing !pointer-events-none !text-[11px] !font-bold !uppercase !tracking-[0.08em] !text-slate-400">km</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span class="form-label">Pilihan cepat</span>
+                      <div class="flex flex-wrap gap-2" role="group" aria-label="Pilihan cepat jarak">
+                        <button type="button" class="chip" data-distance="1.5">1,5 km</button>
+                        <button type="button" class="chip" data-distance="3">3 km</button>
+                        <button type="button" class="chip" data-distance="5">5 km</button>
+                        <button type="button" class="chip" data-distance="7.5">7,5 km</button>
+                      </div>
+                    </div>
                   </div>
+                  <p id="jarak-hint" class="form-hint">Jarak dapat diubah manual (0,5–100 km) untuk kebutuhan pengujian.</p>
                 </div>
               </div>
-              <p id="jarak-hint" class="form-hint">Jarak menyesuaikan zona yang dipilih dan dapat diubah manual (0,5–100 km).</p>
             </section>
 
             <!-- 3. Cuaca -->
