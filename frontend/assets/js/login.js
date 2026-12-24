@@ -5,9 +5,9 @@
   const D = window.Domino;
 
   const DEMO = {
-    admin: { username: 'admin', password: 'admin123', label: 'Admin' },
-    kurir: { username: 'kurir', password: 'kurir123', label: 'Kurir' },
-    pelanggan: { username: 'pelanggan', password: 'pelanggan123', label: 'Pelanggan' }
+    admin: { username: 'admin', password: 'admin123', label: 'Admin', description: 'Manajemen cabang' },
+    kurir: { username: 'kurir', password: 'kurir123', label: 'Kurir', description: 'Antar pesanan' },
+    pelanggan: { username: 'pelanggan', password: 'pelanggan123', label: 'Pelanggan', description: 'Pesan & lacak' }
   };
 
   const el = {
@@ -22,7 +22,12 @@
     demoRoleLabel: document.getElementById('demo-role-label'),
     demoUsername: document.getElementById('demo-username'),
     demoPassword: document.getElementById('demo-password'),
-    roleButtons: Array.from(document.querySelectorAll('.role-card[data-role]'))
+    roleSelect: document.getElementById('role-select'),
+    roleTrigger: document.getElementById('role-trigger'),
+    roleMenu: document.getElementById('role-menu'),
+    roleValue: document.getElementById('role-value'),
+    roleDescription: document.getElementById('role-description'),
+    roleOptions: Array.from(document.querySelectorAll('.role-option[data-role]'))
   };
 
   const state = { role: 'admin', busy: false };
@@ -117,16 +122,54 @@
       : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
   }
 
+  function roleOptionFor(role) {
+    return el.roleOptions.find((option) => option.dataset.role === role) || null;
+  }
+
+  function setRoleMenuOpen(open) {
+    if (!el.roleSelect || !el.roleTrigger || !el.roleMenu) return;
+    const next = Boolean(open) && !el.roleTrigger.disabled;
+    el.roleMenu.hidden = !next;
+    el.roleSelect.classList.toggle('is-open', next);
+    el.roleTrigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+  }
+
+  function focusRoleOption(role) {
+    const target = roleOptionFor(role) || el.roleOptions[0];
+    if (target) target.focus();
+  }
+
+  function openRoleMenu(role) {
+    if (!el.roleMenu || !el.roleTrigger || el.roleTrigger.disabled) return;
+    setRoleMenuOpen(true);
+    focusRoleOption(role || state.role);
+  }
+
+  function closeRoleMenu(returnFocus) {
+    if (!el.roleMenu || el.roleMenu.hidden) return;
+    setRoleMenuOpen(false);
+    if (returnFocus && el.roleTrigger) el.roleTrigger.focus();
+  }
+
+  function setRoleControlsDisabled(disabled) {
+    if (el.roleTrigger) el.roleTrigger.disabled = disabled;
+    el.roleOptions.forEach((option) => { option.disabled = disabled; });
+    if (disabled) setRoleMenuOpen(false);
+  }
+
   function setRole(role, options) {
     if (!DEMO[role]) role = 'admin';
     const opts = options || {};
     state.role = role;
-    el.roleButtons.forEach((btn) => {
-      const active = btn.dataset.role === role;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
     const demo = DEMO[role];
+    el.roleOptions.forEach((option) => {
+      const active = option.dataset.role === role;
+      option.classList.toggle('is-selected', active);
+      option.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (el.roleSelect) el.roleSelect.dataset.selectedRole = role;
+    if (el.roleValue) el.roleValue.textContent = demo.label;
+    if (el.roleDescription) el.roleDescription.textContent = demo.description;
     if (el.demoRoleLabel) el.demoRoleLabel.textContent = demo.label;
     if (el.demoUsername) el.demoUsername.textContent = demo.username;
     if (el.demoPassword) el.demoPassword.textContent = demo.password;
@@ -145,6 +188,7 @@
     event.preventDefault();
     if (state.busy) return;
     hideAlert();
+    closeRoleMenu(false);
     const username = el.username.value.trim();
     const password = el.password.value;
     if (!username) {
@@ -158,7 +202,7 @@
       return;
     }
     state.busy = true;
-    el.roleButtons.forEach((btn) => { btn.disabled = true; });
+    setRoleControlsDisabled(true);
     D.setButtonBusy(el.submit, true, 'Memeriksa akun...');
     try {
       const result = await D.api('/api/auth/login', {
@@ -179,15 +223,15 @@
           });
         } catch (_) { /* noop */ }
         state.busy = false;
-        el.roleButtons.forEach((btn) => { btn.disabled = false; });
+        setRoleControlsDisabled(false);
         D.setButtonBusy(el.submit, false);
         showAlert(
           `Akun "${username}" terdaftar sebagai ${D.roleLabel(user.role)}, bukan ${DEMO[state.role].label}. ` +
-          `Pilih role ${D.roleLabel(user.role)} pada kartu di atas, lalu masuk kembali.`,
+          `Pilih role ${D.roleLabel(user.role)} pada dropdown di atas, lalu masuk kembali.`,
           'warning'
         );
-        const targetBtn = el.roleButtons.find((btn) => btn.dataset.role === user.role);
-        if (targetBtn) targetBtn.focus();
+        if (roleOptionFor(user.role)) openRoleMenu(user.role);
+        else if (el.roleTrigger) el.roleTrigger.focus();
         return;
       }
       D.setSession(result.access_token, user);
@@ -195,7 +239,7 @@
       // Tetap dalam keadaan sibuk selama redirect.
     } catch (error) {
       state.busy = false;
-      el.roleButtons.forEach((btn) => { btn.disabled = false; });
+      setRoleControlsDisabled(false);
       D.setButtonBusy(el.submit, false);
       showAlert((error && error.message) || 'Login gagal. Silakan coba lagi.', 'error');
       el.password.focus();
@@ -204,15 +248,58 @@
   }
 
   function bindEvents() {
-    el.roleButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
+    if (el.roleTrigger && el.roleMenu) {
+      el.roleTrigger.addEventListener('click', () => {
         if (state.busy) return;
-        setRole(btn.dataset.role, { fill: true });
+        if (el.roleMenu.hidden) openRoleMenu(state.role);
+        else closeRoleMenu(false);
       });
-    });
+
+      el.roleTrigger.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          openRoleMenu(state.role);
+        } else if (event.key === 'Escape') {
+          closeRoleMenu(false);
+        }
+      });
+
+      el.roleOptions.forEach((option, index) => {
+        option.addEventListener('click', () => {
+          if (state.busy) return;
+          setRole(option.dataset.role, { fill: true });
+          closeRoleMenu(true);
+        });
+
+        option.addEventListener('keydown', (event) => {
+          const total = el.roleOptions.length;
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            el.roleOptions[(index + step + total) % total].focus();
+          } else if (event.key === 'Home') {
+            event.preventDefault();
+            el.roleOptions[0].focus();
+          } else if (event.key === 'End') {
+            event.preventDefault();
+            el.roleOptions[total - 1].focus();
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            closeRoleMenu(true);
+          } else if (event.key === 'Tab') {
+            closeRoleMenu(false);
+          }
+        });
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!el.roleSelect.contains(event.target)) closeRoleMenu(false);
+      });
+    }
 
     el.fillDemo.addEventListener('click', () => {
       if (state.busy) return;
+      closeRoleMenu(false);
       setRole(state.role, { fill: true });
       hideAlert();
     });

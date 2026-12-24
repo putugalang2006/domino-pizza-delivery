@@ -115,36 +115,62 @@
             <h2 class="login-title mt-1.5 text-[1.55rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.65rem]">Masuk ke panel Anda</h2>
             <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">Pilih role akses, lalu masuk menggunakan akun demo yang tersedia.</p>
 
-            <div class="login-roles mt-3.5" role="group" aria-label="Pilih role akses">
+            <div class="login-roles mt-3.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="form-label mb-0">Pilih role akses</span>
+                <span id="role-label" class="form-label mb-0">Pilih role akses</span>
                 <span class="text-[10.5px] font-medium text-slate-400">Kredensial demo terisi otomatis</span>
               </div>
-              <div class="mt-1.5 grid grid-cols-3 gap-2">
-                <button type="button" class="role-card is-active" data-role="admin" aria-pressed="true">
-                  <span class="role-radio" aria-hidden="true"></span>
-                  <span class="role-icon" aria-hidden="true">
+              <div class="role-select mt-1.5" id="role-select" data-selected-role="admin">
+                <button type="button" id="role-trigger" class="role-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="role-menu" aria-labelledby="role-label role-value role-description">
+                  <span class="role-select-icon" data-role-icon="admin" aria-hidden="true">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
                   </span>
-                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Admin</span>
-                  <span class="text-[10px] leading-snug text-slate-500">Manajemen cabang</span>
-                </button>
-                <button type="button" class="role-card" data-role="kurir" aria-pressed="false">
-                  <span class="role-radio" aria-hidden="true"></span>
-                  <span class="role-icon" aria-hidden="true">
+                  <span class="role-select-icon" data-role-icon="kurir" aria-hidden="true">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
                   </span>
-                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Kurir</span>
-                  <span class="text-[10px] leading-snug text-slate-500">Antar pesanan</span>
-                </button>
-                <button type="button" class="role-card" data-role="pelanggan" aria-pressed="false">
-                  <span class="role-radio" aria-hidden="true"></span>
-                  <span class="role-icon" aria-hidden="true">
+                  <span class="role-select-icon" data-role-icon="pelanggan" aria-hidden="true">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   </span>
-                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Pelanggan</span>
-                  <span class="text-[10px] leading-snug text-slate-500">Pesan &amp; lacak</span>
+                  <span class="role-select-copy">
+                    <span id="role-value" class="role-select-value">Admin</span>
+                    <span id="role-description" class="role-select-desc">Manajemen cabang</span>
+                  </span>
+                  <span class="role-select-chevron" aria-hidden="true">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </span>
                 </button>
+                <div id="role-menu" class="role-select-menu" role="listbox" aria-labelledby="role-label" hidden>
+                  <button type="button" class="role-option is-selected" id="role-option-admin" data-role="admin" role="option" aria-selected="true">
+                    <span class="role-option-icon" aria-hidden="true">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[12.5px] font-extrabold leading-tight text-domino-navy">Admin</span>
+                      <span class="block text-[10px] leading-snug text-slate-500">Manajemen cabang</span>
+                    </span>
+                    <svg class="role-option-check h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  </button>
+                  <button type="button" class="role-option" id="role-option-kurir" data-role="kurir" role="option" aria-selected="false">
+                    <span class="role-option-icon" aria-hidden="true">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[12.5px] font-extrabold leading-tight text-domino-navy">Kurir</span>
+                      <span class="block text-[10px] leading-snug text-slate-500">Antar pesanan</span>
+                    </span>
+                    <svg class="role-option-check h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  </button>
+                  <button type="button" class="role-option" id="role-option-pelanggan" data-role="pelanggan" role="option" aria-selected="false">
+                    <span class="role-option-icon" aria-hidden="true">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-[12.5px] font-extrabold leading-tight text-domino-navy">Pelanggan</span>
+                      <span class="block text-[10px] leading-snug text-slate-500">Pesan &amp; lacak</span>
+                    </span>
+                    <svg class="role-option-check h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                  </button>
+                </div>
               </div>
             </div>
 
