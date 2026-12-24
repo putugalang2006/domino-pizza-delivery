@@ -27,6 +27,68 @@
 
   const state = { role: 'admin', busy: false };
 
+  const SLIDE_INTERVAL = 4500;
+  const reducedMotionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  const slideshow = {
+    slides: Array.from(document.querySelectorAll('[data-login-slide]')),
+    dots: Array.from(document.querySelectorAll('[data-slide-to]')),
+    index: 0,
+    timer: null
+  };
+
+  function showSlide(index) {
+    if (!slideshow.slides.length) return;
+    const total = slideshow.slides.length;
+    slideshow.index = ((Number(index) || 0) % total + total) % total;
+    slideshow.slides.forEach((slide, i) => {
+      slide.classList.toggle('is-active', i === slideshow.index);
+    });
+    slideshow.dots.forEach((dot, i) => {
+      const active = i === slideshow.index;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function stopSlideshow() {
+    if (slideshow.timer) {
+      clearInterval(slideshow.timer);
+      slideshow.timer = null;
+    }
+  }
+
+  function startSlideshow() {
+    stopSlideshow();
+    if (slideshow.slides.length < 2) return;
+    if (reducedMotionQuery && reducedMotionQuery.matches) return;
+    if (document.hidden) return;
+    slideshow.timer = setInterval(() => showSlide(slideshow.index + 1), SLIDE_INTERVAL);
+  }
+
+  function initSlideshow() {
+    if (!slideshow.slides.length) return;
+    showSlide(0);
+    slideshow.dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        showSlide(Number(dot.dataset.slideTo));
+        startSlideshow();
+      });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopSlideshow();
+      else startSlideshow();
+    });
+    if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
+      reducedMotionQuery.addEventListener('change', () => {
+        if (reducedMotionQuery.matches) stopSlideshow();
+        else startSlideshow();
+      });
+    }
+    startSlideshow();
+  }
+
   function showAlert(message, type) {
     D.showFormAlert(el.alert, message, type || 'error');
   }
@@ -163,6 +225,7 @@
     el.demoUsername.textContent = DEMO.admin.username;
     el.demoPassword.textContent = DEMO.admin.password;
     bindEvents();
+    initSlideshow();
     const params = new URLSearchParams(window.location.search);
     const expired = params.has('expired');
     const forbidden = params.has('forbidden');

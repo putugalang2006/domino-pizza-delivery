@@ -4,105 +4,94 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Masuk · Domino's Smart Delivery ETA &amp; Route Helper</title>
-  <meta name="description" content="Halaman login Domino's Smart Delivery ETA & Route Helper dengan pilihan akses Admin, Kurir, dan Pelanggan.">
+  <meta name="description" content="Halaman login Domino's Smart Delivery ETA &amp; Route Helper dengan pilihan akses Admin, Kurir, dan Pelanggan.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='2' width='32' height='36' rx='8.5' fill='%23fff'/%3E%3Cpath d='M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z' fill='%23E31837'/%3E%3Ccircle cx='20' cy='10' r='3' fill='%23fff'/%3E%3Cpath d='M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z' fill='%23006491'/%3E%3Ccircle cx='14' cy='30' r='2.4' fill='%23fff'/%3E%3Ccircle cx='26' cy='30' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/assets/js/tailwind-config.js"></script>
   <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body class="min-h-screen bg-domino-soft font-sans text-slate-800 antialiased">
-  <main class="grid min-h-screen lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+<body class="min-h-screen overflow-x-hidden bg-domino-soft font-sans text-slate-800 antialiased">
+  <main class="grid min-h-screen lg:h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:overflow-hidden">
 
-    <!-- Panel brand (desktop) -->
-    <section class="login-hero relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:sticky lg:top-0 lg:flex lg:h-screen xl:p-14">
-      <div class="relative z-10 flex items-center gap-3">
-        <svg class="h-11 w-11 drop-shadow-lg" viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="4" y="2" width="32" height="36" rx="8.5" fill="#fff"/>
-          <path d="M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z" fill="#E31837"/>
-          <circle cx="20" cy="10" r="3" fill="#fff"/>
-          <path d="M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z" fill="#006491"/>
-          <circle cx="14" cy="30" r="2.4" fill="#fff"/>
-          <circle cx="26" cy="30" r="2.4" fill="#fff"/>
-          <rect x="4" y="19" width="32" height="3" fill="#fff"/>
-        </svg>
-        <span class="leading-tight">
-          <span class="block text-lg font-extrabold tracking-tight text-white">Domino's <span class="font-semibold text-white/60">Smart</span></span>
-          <span class="block text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">Delivery ETA &amp; Route Helper</span>
-        </span>
+    <!-- Panel brand & slideshow (desktop) -->
+    <section class="login-hero relative hidden h-screen overflow-hidden text-white lg:flex lg:flex-col" aria-label="Tentang Domino's Smart Delivery">
+      <div class="login-slides" aria-hidden="true">
+        <img class="login-slide is-active" data-login-slide src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
       </div>
+      <div class="login-hero-overlay" aria-hidden="true"></div>
 
-      <div class="relative z-10 my-8 max-w-xl">
-        <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.17em] text-white/85">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.1a2 2 0 0 1-1.2 1.2L4 11l4.9 1.7a2 2 0 0 1 1.2 1.2L12 19l1.9-5.1a2 2 0 0 1 1.2-1.2L20 11l-4.9-1.7a2 2 0 0 1-1.2-1.2L12 3Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
-          AI-Powered Delivery Operations
-        </span>
-        <h1 class="mt-6 text-[2.6rem] font-extrabold leading-[1.08] tracking-tight xl:text-[3.3rem]">
-          ETA lebih akurat,<br>
-          <span class="text-[#FFB3C0]">rute lebih cerdas.</span>
-        </h1>
-        <p class="mt-5 max-w-lg text-[15px] leading-relaxed text-white/70">
-          Platform operasional cabang Domino's Pizza yang memprediksi waktu tiba dengan machine learning dan membagi rute kurir secara otomatis.
-        </p>
+      <div class="relative z-10 flex h-full flex-col p-8 xl:p-11">
+        <div class="flex items-center gap-3">
+          <svg class="h-10 w-10 drop-shadow-lg" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="4" y="2" width="32" height="36" rx="8.5" fill="#fff"/>
+            <path d="M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z" fill="#E31837"/>
+            <circle cx="20" cy="10" r="3" fill="#fff"/>
+            <path d="M4 22h32v7.5A8.5 8.5 0 0 1 27.5 38h-15A8.5 8.5 0 0 1 4 29.5V22Z" fill="#006491"/>
+            <circle cx="14" cy="30" r="2.4" fill="#fff"/>
+            <circle cx="26" cy="30" r="2.4" fill="#fff"/>
+            <rect x="4" y="19" width="32" height="3" fill="#fff"/>
+          </svg>
+          <span class="leading-tight">
+            <span class="block text-[17px] font-extrabold tracking-tight text-white">Domino's <span class="font-semibold text-white/65">Smart</span></span>
+            <span class="block text-[9.5px] font-bold uppercase tracking-[0.2em] text-white/55">Delivery ETA &amp; Route Helper</span>
+          </span>
+        </div>
 
-        <ul class="mt-9 space-y-4">
-          <li class="flex items-start gap-3.5">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.1a2 2 0 0 1-1.2 1.2L4 11l4.9 1.7a2 2 0 0 1 1.2 1.2L12 19l1.9-5.1a2 2 0 0 1 1.2-1.2L20 11l-4.9-1.7a2 2 0 0 1-1.2-1.2L12 3Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+        <div class="flex flex-1 flex-col justify-center py-5">
+          <div class="max-w-[520px]">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.17em] text-white/90 backdrop-blur-md">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.1a2 2 0 0 1-1.2 1.2L4 11l4.9 1.7a2 2 0 0 1 1.2 1.2L12 19l1.9-5.1a2 2 0 0 1 1.2-1.2L20 11l-4.9-1.7a2 2 0 0 1-1.2-1.2L12 3Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>
+              Smart Delivery Operations
             </span>
-            <span>
-              <span class="block text-[14.5px] font-bold text-white">Prediksi ETA dengan Machine Learning</span>
-              <span class="mt-0.5 block text-[13px] leading-relaxed text-white/60">Random Forest Regressor terlatih pada 200 riwayat pengiriman dan dievaluasi dengan metrik MAE.</span>
-            </span>
-          </li>
-          <li class="flex items-start gap-3.5">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M8.8 19h7.7a3.6 3.6 0 0 0 0-7.2h-9a3.4 3.4 0 0 1 0-6.8h7.8"/></svg>
-            </span>
-            <span>
-              <span class="block text-[14.5px] font-bold text-white">Auto-Assign &amp; Batching Rute</span>
-              <span class="mt-0.5 block text-[13px] leading-relaxed text-white/60">Kelompokkan hingga 3 pesanan se-zona ke kurir Tersedia dengan total antaran paling ringan.</span>
-            </span>
-          </li>
-          <li class="flex items-start gap-3.5">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-            </span>
-            <span>
-              <span class="block text-[14.5px] font-bold text-white">Tiga Role, Satu Ekosistem</span>
-              <span class="mt-0.5 block text-[13px] leading-relaxed text-white/60">Admin mengelola operasional, kurir memperbarui pengantaran, dan pelanggan memesan serta melacak ETA.</span>
-            </span>
-          </li>
-        </ul>
+            <h1 class="mt-5 text-[2.55rem] font-extrabold leading-[1.06] tracking-tight xl:text-[3.15rem]">
+              ETA lebih akurat,<br>
+              <span class="text-[#FFC2CC]">rute lebih cerdas.</span>
+            </h1>
+            <p class="mt-4 max-w-[470px] text-[14.5px] leading-relaxed text-white/80">
+              Platform simulasi operasional Domino's yang memprediksi ETA dengan AI dan menata rute kurir secara otomatis.
+            </p>
 
-        <div class="mt-10 grid max-w-lg grid-cols-3 gap-3">
-          <div class="login-glass rounded-2xl px-4 py-3.5">
-            <p class="text-2xl font-extrabold tracking-tight">2,55 <span class="text-sm font-bold text-white/60">mnt</span></p>
-            <p class="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/45">MAE model uji</p>
-          </div>
-          <div class="login-glass rounded-2xl px-4 py-3.5">
-            <p class="text-2xl font-extrabold tracking-tight">200</p>
-            <p class="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/45">Data latih</p>
-          </div>
-          <div class="login-glass rounded-2xl px-4 py-3.5">
-            <p class="text-2xl font-extrabold tracking-tight">3</p>
-            <p class="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/45">Role akses</p>
+            <div class="mt-7 grid max-w-[480px] grid-cols-3 gap-3">
+              <div class="login-glass rounded-2xl px-3.5 py-3">
+                <p class="text-[1.55rem] font-extrabold leading-none tracking-tight">2,55 <span class="text-xs font-bold text-white/70">mnt</span></p>
+                <p class="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white/70">MAE model uji</p>
+              </div>
+              <div class="login-glass rounded-2xl px-3.5 py-3">
+                <p class="text-[1.55rem] font-extrabold leading-none tracking-tight">200</p>
+                <p class="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white/70">Data latih</p>
+              </div>
+              <div class="login-glass rounded-2xl px-3.5 py-3">
+                <p class="text-[1.55rem] font-extrabold leading-none tracking-tight">3</p>
+                <p class="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-white/70">Role akses</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="relative z-10 flex items-center justify-between text-[11.5px] font-medium text-white/40">
-        <span>© 2026 Domino's Smart Delivery ETA &amp; Route Helper</span>
-        <span>Data dummy untuk demo</span>
+        <div class="flex items-center justify-between gap-4 text-[11px] font-medium text-white/60">
+          <span>© 2026 Domino's Smart Delivery</span>
+          <div class="login-slide-dots" role="group" aria-label="Pilih foto latar">
+            <button type="button" class="login-slide-dot is-active" data-slide-to="0" aria-label="Tampilkan foto latar 1" aria-pressed="true"></button>
+            <button type="button" class="login-slide-dot" data-slide-to="1" aria-label="Tampilkan foto latar 2" aria-pressed="false"></button>
+            <button type="button" class="login-slide-dot" data-slide-to="2" aria-label="Tampilkan foto latar 3" aria-pressed="false"></button>
+            <button type="button" class="login-slide-dot" data-slide-to="3" aria-label="Tampilkan foto latar 4" aria-pressed="false"></button>
+          </div>
+          <span>Data dummy untuk demo</span>
+        </div>
       </div>
     </section>
 
     <!-- Panel login -->
-    <section class="relative flex min-h-screen flex-col justify-center px-5 py-8 sm:px-10 lg:px-12 xl:px-16">
-      <div class="mx-auto w-full max-w-[460px]">
-        <div class="mb-7 flex items-center gap-3 lg:hidden">
+    <section class="login-panel relative flex min-h-screen flex-col px-5 py-8 sm:px-10 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:px-10 lg:py-5 xl:px-14">
+      <div class="relative z-10 mx-auto my-auto flex w-full max-w-[440px] flex-col">
+        <div class="mb-5 flex items-center gap-3 lg:hidden">
           <svg class="h-10 w-10" viewBox="0 0 40 40" aria-hidden="true">
             <rect x="4" y="2" width="32" height="36" rx="8.5" fill="#fff" stroke="#E2E8F0"/>
             <path d="M4 10.5A8.5 8.5 0 0 1 12.5 2h15A8.5 8.5 0 0 1 36 10.5V18H4v-7.5Z" fill="#E31837"/>
@@ -118,49 +107,48 @@
           </span>
         </div>
 
-        <div class="card p-6 sm:p-8">
-          <div id="auth-alert" class="form-alert hidden" role="alert"></div>
+        <div class="login-card card p-6 sm:p-8">
+          <div id="auth-alert" class="form-alert hidden mb-3" role="alert"></div>
 
-          <!-- Panel login -->
-          <div id="login-panel" class="mt-0">
-            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-domino-red">Selamat datang kembali</p>
-            <h2 class="mt-2 text-[1.65rem] font-extrabold leading-tight tracking-tight text-domino-navy">Masuk ke panel Anda</h2>
-            <p class="mt-2 text-sm leading-relaxed text-slate-500">Pilih role akses, lalu masuk menggunakan akun demo yang tersedia.</p>
+          <div id="login-panel">
+            <p class="text-[10.5px] font-bold uppercase tracking-[0.16em] text-domino-red">Selamat datang kembali</p>
+            <h2 class="mt-1.5 text-[1.55rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.65rem]">Masuk ke panel Anda</h2>
+            <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">Pilih role akses, lalu masuk menggunakan akun demo yang tersedia.</p>
 
-            <div class="mt-6" role="group" aria-label="Pilih role akses">
-              <div class="flex items-center justify-between">
+            <div class="mt-4" role="group" aria-label="Pilih role akses">
+              <div class="flex items-center justify-between gap-2">
                 <span class="form-label mb-0">Pilih role akses</span>
-                <span class="text-[11px] font-medium text-slate-400">Kredensial demo terisi otomatis</span>
+                <span class="text-[10.5px] font-medium text-slate-400">Kredensial demo terisi otomatis</span>
               </div>
-              <div class="mt-2 grid grid-cols-3 gap-2.5">
+              <div class="mt-2 grid grid-cols-3 gap-2">
                 <button type="button" class="role-card is-active" data-role="admin" aria-pressed="true">
                   <span class="role-radio" aria-hidden="true"></span>
                   <span class="role-icon" aria-hidden="true">
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
                   </span>
-                  <span class="text-[13px] font-extrabold text-domino-navy">Admin</span>
-                  <span class="text-[11px] leading-snug text-slate-500">Panel manajemen cabang</span>
+                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Admin</span>
+                  <span class="text-[10px] leading-snug text-slate-500">Manajemen cabang</span>
                 </button>
                 <button type="button" class="role-card" data-role="kurir" aria-pressed="false">
                   <span class="role-radio" aria-hidden="true"></span>
                   <span class="role-icon" aria-hidden="true">
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
                   </span>
-                  <span class="text-[13px] font-extrabold text-domino-navy">Kurir</span>
-                  <span class="text-[11px] leading-snug text-slate-500">Pengantaran pesanan</span>
+                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Kurir</span>
+                  <span class="text-[10px] leading-snug text-slate-500">Antar pesanan</span>
                 </button>
                 <button type="button" class="role-card" data-role="pelanggan" aria-pressed="false">
                   <span class="role-radio" aria-hidden="true"></span>
                   <span class="role-icon" aria-hidden="true">
-                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   </span>
-                  <span class="text-[13px] font-extrabold text-domino-navy">Pelanggan</span>
-                  <span class="text-[11px] leading-snug text-slate-500">Pesan &amp; lacak ETA</span>
+                  <span class="text-[12.5px] font-extrabold leading-tight text-domino-navy">Pelanggan</span>
+                  <span class="text-[10px] leading-snug text-slate-500">Pesan &amp; lacak</span>
                 </button>
               </div>
             </div>
 
-            <form id="login-form" class="mt-5 space-y-4" novalidate>
+            <form id="login-form" class="mt-4 space-y-3" novalidate>
               <div>
                 <label for="username" class="form-label">Username</label>
                 <div class="input-wrap">
@@ -173,7 +161,7 @@
               <div>
                 <div class="flex items-center justify-between">
                   <label for="password" class="form-label mb-0">Password</label>
-                  <button type="button" id="fill-demo" class="mb-1 text-[11.5px] font-bold text-domino-blue transition-colors hover:text-domino-blueDark">Isi kredensial demo</button>
+                  <button type="button" id="fill-demo" class="text-[11px] font-bold text-domino-blue transition-colors hover:text-domino-blueDark">Isi kredensial demo</button>
                 </div>
                 <div class="input-wrap has-trailing mt-1.5">
                   <span class="input-icon" aria-hidden="true">
@@ -186,30 +174,30 @@
                 </div>
               </div>
 
-              <div class="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-500">
+              <div class="rounded-xl border border-slate-200/80 bg-slate-50/90 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-500">
                 Akun demo <strong id="demo-role-label" class="font-bold text-domino-navy">Admin</strong>:
-                <code id="demo-username" class="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-domino-blue">admin</code>
+                <code id="demo-username" class="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-domino-blue">admin</code>
                 /
-                <code id="demo-password" class="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-domino-blue">admin123</code>
+                <code id="demo-password" class="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-domino-blue">admin123</code>
               </div>
 
-              <button type="submit" id="login-submit" class="btn btn-primary btn-lg w-full">
+              <button type="submit" id="login-submit" class="btn btn-primary btn-lg w-full !min-h-[46px]">
                 <span>Masuk sebagai Admin</span>
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
 
-            <div class="mt-6 border-t border-slate-100 pt-5">
-              <p class="text-xs leading-relaxed text-slate-500">
-                <span class="font-bold text-domino-navy">Admin</span> membuka panel operasional cabang.
-                <span class="font-bold text-domino-navy">Kurir</span> langsung masuk ke dashboard tugas dan detail pengantaran.
-                <span class="font-bold text-domino-navy">Pelanggan</span> dapat memesan menu baru serta melacak ETA pesanan.
+            <div class="mt-4 border-t border-slate-100 pt-3.5">
+              <p class="text-[11.5px] leading-relaxed text-slate-500">
+                <span class="font-bold text-domino-navy">Admin</span> mengelola operasional cabang,
+                <span class="font-bold text-domino-navy">Kurir</span> memperbarui pengantaran, dan
+                <span class="font-bold text-domino-navy">Pelanggan</span> memesan serta melacak ETA.
               </p>
             </div>
           </div>
         </div>
 
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px] text-slate-400">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
           <span>Domino's Smart Delivery ETA &amp; Route Helper</span>
           <a href="/docs" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-bold text-slate-500 transition-colors hover:text-domino-blue">
             Dokumentasi API
