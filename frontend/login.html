@@ -18,16 +18,16 @@
   <main class="grid min-h-screen lg:h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:overflow-hidden">
 
     <!-- Panel brand & slideshow (desktop) -->
-    <section class="login-hero relative hidden h-screen overflow-hidden text-white lg:flex lg:flex-col" aria-label="Tentang Domino's Smart Delivery">
-      <div class="login-slides" aria-hidden="true">
-        <img class="login-slide is-active" data-login-slide src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
-        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
-        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
-        <img class="login-slide" data-login-slide src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+    <section class="login-hero relative hidden h-full overflow-hidden text-white lg:flex lg:flex-col" aria-label="Tentang Domino's Smart Delivery">
+      <div class="login-slides absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <img class="login-slide is-active absolute inset-0 z-0 w-full h-full object-cover opacity-100 transition-opacity duration-1000" data-login-slide src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide absolute inset-0 z-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000" data-login-slide src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide absolute inset-0 z-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000" data-login-slide src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
+        <img class="login-slide absolute inset-0 z-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000" data-login-slide src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=1600&q=80" alt="" decoding="async">
       </div>
-      <div class="login-hero-overlay" aria-hidden="true"></div>
+      <div class="login-hero-overlay absolute inset-0 z-10" aria-hidden="true"></div>
 
-      <div class="relative z-10 flex h-full flex-col p-8 xl:p-11">
+      <div class="relative z-20 flex h-full flex-col p-8 xl:p-11">
         <div class="flex items-center gap-3">
           <svg class="h-10 w-10 drop-shadow-lg" viewBox="0 0 40 40" aria-hidden="true">
             <rect x="4" y="2" width="32" height="36" rx="8.5" fill="#fff"/>
@@ -89,7 +89,7 @@
     </section>
 
     <!-- Panel login -->
-    <section class="login-panel relative flex min-h-screen flex-col px-5 py-8 sm:px-10 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:px-10 lg:py-5 xl:px-14">
+    <section class="login-panel relative flex min-h-screen flex-col px-5 py-8 sm:px-10 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:px-10 lg:py-4 xl:px-14">
       <div class="relative z-10 mx-auto my-auto flex w-full max-w-[440px] flex-col">
         <div class="mb-5 flex items-center gap-3 lg:hidden">
           <svg class="h-10 w-10" viewBox="0 0 40 40" aria-hidden="true">
@@ -107,20 +107,20 @@
           </span>
         </div>
 
-        <div class="login-card card p-6 sm:p-8">
+        <div class="login-card card p-6 sm:p-7">
           <div id="auth-alert" class="form-alert hidden mb-3" role="alert"></div>
 
           <div id="login-panel">
             <p class="text-[10.5px] font-bold uppercase tracking-[0.16em] text-domino-red">Selamat datang kembali</p>
-            <h2 class="mt-1.5 text-[1.55rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.65rem]">Masuk ke panel Anda</h2>
+            <h2 class="login-title mt-1.5 text-[1.55rem] font-extrabold leading-tight tracking-tight text-domino-navy sm:text-[1.65rem]">Masuk ke panel Anda</h2>
             <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">Pilih role akses, lalu masuk menggunakan akun demo yang tersedia.</p>
 
-            <div class="mt-4" role="group" aria-label="Pilih role akses">
+            <div class="login-roles mt-3.5" role="group" aria-label="Pilih role akses">
               <div class="flex items-center justify-between gap-2">
                 <span class="form-label mb-0">Pilih role akses</span>
                 <span class="text-[10.5px] font-medium text-slate-400">Kredensial demo terisi otomatis</span>
               </div>
-              <div class="mt-2 grid grid-cols-3 gap-2">
+              <div class="mt-1.5 grid grid-cols-3 gap-2">
                 <button type="button" class="role-card is-active" data-role="admin" aria-pressed="true">
                   <span class="role-radio" aria-hidden="true"></span>
                   <span class="role-icon" aria-hidden="true">
@@ -148,7 +148,7 @@
               </div>
             </div>
 
-            <form id="login-form" class="mt-4 space-y-3" novalidate>
+            <form id="login-form" class="mt-3.5 space-y-2.5" novalidate>
               <div>
                 <label for="username" class="form-label">Username</label>
                 <div class="input-wrap">
@@ -174,20 +174,20 @@
                 </div>
               </div>
 
-              <div class="rounded-xl border border-slate-200/80 bg-slate-50/90 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-500">
+              <div class="login-demo rounded-xl border border-slate-200/80 bg-slate-50/90 px-3.5 py-2 text-[11.5px] leading-relaxed text-slate-500">
                 Akun demo <strong id="demo-role-label" class="font-bold text-domino-navy">Admin</strong>:
                 <code id="demo-username" class="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-domino-blue">admin</code>
                 /
                 <code id="demo-password" class="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-domino-blue">admin123</code>
               </div>
 
-              <button type="submit" id="login-submit" class="btn btn-primary btn-lg w-full !min-h-[46px]">
+              <button type="submit" id="login-submit" class="btn btn-primary btn-lg w-full !min-h-[44px]">
                 <span>Masuk sebagai Admin</span>
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </form>
 
-            <div class="mt-4 border-t border-slate-100 pt-3.5">
+            <div class="login-note mt-3 border-t border-slate-100 pt-3">
               <p class="text-[11.5px] leading-relaxed text-slate-500">
                 <span class="font-bold text-domino-navy">Admin</span> mengelola operasional cabang,
                 <span class="font-bold text-domino-navy">Kurir</span> memperbarui pengantaran, dan
@@ -197,7 +197,7 @@
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+        <div class="login-footer mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
           <span>Domino's Smart Delivery ETA &amp; Route Helper</span>
           <a href="/docs" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-bold text-slate-500 transition-colors hover:text-domino-blue">
             Dokumentasi API

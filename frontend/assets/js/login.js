@@ -43,7 +43,10 @@
     const total = slideshow.slides.length;
     slideshow.index = ((Number(index) || 0) % total + total) % total;
     slideshow.slides.forEach((slide, i) => {
-      slide.classList.toggle('is-active', i === slideshow.index);
+      const active = i === slideshow.index;
+      slide.classList.toggle('is-active', active);
+      slide.classList.toggle('opacity-100', active);
+      slide.classList.toggle('opacity-0', !active);
     });
     slideshow.dots.forEach((dot, i) => {
       const active = i === slideshow.index;
