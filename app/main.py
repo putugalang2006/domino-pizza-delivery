@@ -8,7 +8,13 @@ Fase 5 - antarmuka web Kurir & Pelanggan (total 10 halaman) yang dilayani FastAP
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+# Pastikan root proyek ada di sys.path saat Vercel memuat app/main.py sebagai entrypoint.
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -26,7 +32,6 @@ from app.routers.pelanggan import router as pelanggan_router
 APP_TITLE = "Domino's Smart Delivery ETA & Route Helper"
 APP_VERSION = "0.5.0"
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 FRONTEND_ASSETS_DIR = FRONTEND_DIR / "assets"
 
@@ -162,6 +167,19 @@ def pelanggan_order_page() -> FileResponse:
 @app.get("/health", tags=["Info"])
 def health_check() -> JSONResponse:
     """Cek kesehatan aplikasi sekaligus koneksi ke database."""
+    if engine is None:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "error",
+                "database": "belum dikonfigurasi",
+                "detail": (
+                    "Atur environment variable DATABASE_URL (connection string Neon/PostgreSQL) "
+                    "di pengaturan proyek Vercel, lalu redeploy."
+                ),
+            },
+        )
+
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))

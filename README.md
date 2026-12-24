@@ -204,6 +204,16 @@ Setelah berada di root proyek, jalankan langkah-langkah berikut.
    - Sebagai admin, buka `Panel AI` atau panggil `GET /api/ai/evaluate` untuk memastikan model mengembalikan **MAE 2,5520 menit**.
    - Hentikan server dengan `Ctrl+C` jika pengujian selesai.
 
+## Deployment ke Vercel
+
+Repo ini sudah menyertakan entrypoint `main.py` untuk framework FastAPI Vercel, konfigurasi `vercel.json`, dan `.python-version` (Python 3.12).
+
+1. Impor repo GitHub ke Vercel (framework preset **FastAPI** terdeteksi otomatis dari `requirements.txt`).
+2. Buka **Project Settings → Environment Variables**, lalu tambahkan `DATABASE_URL` berisi connection string PostgreSQL (Neon) untuk environment **Production**, **Preview**, dan **Development**. Nama `POSTGRES_URL` / `NEON_DATABASE_URL` juga didukung sebagai fallback. Jangan pernah menaruh kredensial di file yang di-commit.
+3. Jika database masih kosong, jalankan `python seed.py` dari komputer lokal yang mengarah ke database Neon tersebut sebelum memakai aplikasi di Vercel.
+4. Redeploy. Cek `https://<domain-vercel>/health`: status `200` berarti aplikasi dan database terhubung; status `503` dengan pesan `belum dikonfigurasi` berarti environment variable database belum diatur.
+5. Di Vercel filesystem proyek bersifat read-only. Artefak model AI otomatis disimpan ke `/tmp/models` (bukan `models/`), dan bila penulisan disk gagal karena `OSError`, model tetap dipakai dari memori sehingga pembuatan pesanan/prediksi ETA tidak gagal.
+
 ## Daftar 10 Halaman Antarmuka Web (Fase 5)
 
 Frontend terdiri dari **10 halaman** yang dibangun dengan **HTML + Tailwind CSS (CDN) + Chart.js (CDN)** dalam tema merah, biru, dan putih Domino's, serta terintegrasi langsung dengan REST API pada origin yang sama.

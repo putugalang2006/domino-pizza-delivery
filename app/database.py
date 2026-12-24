@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
+from fastapi import HTTPException, status
 from sqlalchemy import MetaData, create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import DATABASE_URL
@@ -18,18 +20,21 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True,  # menghindari error koneksi basi (Neon scale-to-zero / idle timeout)
-    pool_recycle=300,
-)
+engine: Engine | None = None
+SessionLocal: sessionmaker[Session] | None = None
 
-SessionLocal = sessionmaker(
-    bind=engine,
-    autoflush=False,
-    autocommit=False,
-    expire_on_commit=False,
-)
+if DATABASE_URL:
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,  # menghindari error koneksi basi (Neon scale-to-zero / idle timeout)
+        pool_recycle=300,
+    )
+    SessionLocal = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
 
 
 class Base(DeclarativeBase):
@@ -40,6 +45,15 @@ class Base(DeclarativeBase):
 
 def get_db() -> Generator[Session, None, None]:
     """Dependency FastAPI: menyediakan session database per request."""
+    if SessionLocal is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Database belum dikonfigurasi. Atur environment variable DATABASE_URL "
+                "(atau POSTGRES_URL) di pengaturan proyek Vercel, lalu redeploy."
+            ),
+        )
+
     db = SessionLocal()
     try:
         yield db

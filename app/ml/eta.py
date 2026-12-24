@@ -43,24 +43,61 @@ TEST_SIZE = 0.2  # split 80% latih / 20% uji
 RANDOM_STATE = 42
 MIN_TRAINING_ROWS = 10  # minimal baris agar split dan pelatihan bermakna
 
+def _is_directory_writable(path: Path) -> bool:
+    """Coba buat direktori dan file probe kecil untuk memastikan path dapat ditulis."""
+    probe: Path | None = None
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / f".write-test-{os.getpid()}-{threading.get_ident()}"
+        probe.write_bytes(b"")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def _resolve_model_dir() -> Path:
+    """Pilih direktori artefak model yang writable.
+
+    - ETA_MODEL_DIR (opsional) dihormati untuk pengujian/override.
+    - Di Vercel filesystem proyek read-only, jadi langsung gunakan /tmp/models.
+    - Di lingkungan lokal, gunakan models/ bila writable; jika tidak, fallback /tmp/models.
+    """
+    override = os.getenv("ETA_MODEL_DIR", "").strip()
+    if override:
+        return Path(override)
+
+    default_dir = Path("/tmp/models") if os.getenv("VERCEL") else BASE_DIR / "models"
+    if _is_directory_writable(default_dir):
+        return default_dir
+
+    fallback_dir = Path("/tmp/models")
+    if fallback_dir != default_dir and _is_directory_writable(fallback_dir):
+        return fallback_dir
+    return default_dir
+
+
 # Direktori artefak model dapat dioverride lewat env ETA_MODEL_DIR (mis. untuk pengujian).
-MODEL_DIR = Path(os.getenv("ETA_MODEL_DIR", str(BASE_DIR / "models")))
+MODEL_DIR = _resolve_model_dir()
 MODEL_PATH = MODEL_DIR / "eta_random_forest.joblib"
 METRICS_PATH = MODEL_DIR / "eta_metrics.json"
 
+# Di Vercel batasi n_jobs=1 agar tidak spawn proses joblib yang boros memori/CPU.
+DEFAULT_N_JOBS = "1" if os.getenv("VERCEL") else "-1"
 MODEL_PARAMS: dict[str, Any] = {
     "n_estimators": 300,
     "max_depth": None,
     "min_samples_leaf": 1,
     "max_features": 1.0,
     "random_state": RANDOM_STATE,
-    "n_jobs": -1,
+    "n_jobs": int(os.getenv("ETA_MODEL_N_JOBS", DEFAULT_N_JOBS)),
 }
 
 _artifact_lock = threading.RLock()
 _cached_model: RandomForestRegressor | None = None
 _cached_model_path: Path | None = None
 _cached_model_mtime_ns: int | None = None
+_cached_metrics: dict[str, Any] | None = None
 
 
 class InsufficientTrainingDataError(ValueError):
@@ -121,21 +158,30 @@ def load_training_data(db: Session) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _save_artifacts(model: RandomForestRegressor, metrics: dict[str, Any]) -> None:
-    """Simpan model dan metrik ke disk lalu perbarui cache di memori."""
-    global _cached_model, _cached_model_path, _cached_model_mtime_ns
+    """Simpan model dan metrik ke disk lalu perbarui cache di memori.
+
+    Jika disk read-only/penuh (misalnya filesystem fungsi Vercel), error OSError
+    tidak boleh menggagalkan prediksi: model dan metrik tetap disimpan di memori.
+    """
+    global _cached_model, _cached_model_path, _cached_model_mtime_ns, _cached_metrics
 
     with _artifact_lock:
-        MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-        METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-        joblib.dump(model, MODEL_PATH)
-        METRICS_PATH.write_text(
-            json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
-
+        # Cache lebih dulu agar model tetap dapat dipakai meskipun penulisan disk gagal.
         _cached_model = model
         _cached_model_path = MODEL_PATH
-        _cached_model_mtime_ns = MODEL_PATH.stat().st_mtime_ns
+        _cached_metrics = metrics
+
+        try:
+            MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+            METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+            joblib.dump(model, MODEL_PATH)
+            METRICS_PATH.write_text(
+                json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            _cached_model_mtime_ns = MODEL_PATH.stat().st_mtime_ns
+        except OSError:
+            _cached_model_mtime_ns = None
 
 
 def train_eta_model(
@@ -203,9 +249,19 @@ def _load_cached_model() -> RandomForestRegressor | None:
     global _cached_model, _cached_model_path, _cached_model_mtime_ns
 
     with _artifact_lock:
+        # Model yang gagal disimpan ke disk tetap valid untuk dipakai dari memori.
+        if (
+            _cached_model is not None
+            and _cached_model_path == MODEL_PATH
+            and _cached_model_mtime_ns is None
+        ):
+            return _cached_model
+
         try:
             mtime_ns = MODEL_PATH.stat().st_mtime_ns
-        except FileNotFoundError:
+        except OSError:
+            if _cached_model is not None and _cached_model_path == MODEL_PATH:
+                return _cached_model
             return None
 
         if (
@@ -215,7 +271,12 @@ def _load_cached_model() -> RandomForestRegressor | None:
         ):
             return _cached_model
 
-        model = joblib.load(MODEL_PATH)
+        try:
+            model = joblib.load(MODEL_PATH)
+        except OSError:
+            if _cached_model is not None and _cached_model_path == MODEL_PATH:
+                return _cached_model
+            return None
         if not hasattr(model, "predict"):
             raise RuntimeError(f"Artefak model di {MODEL_PATH} tidak valid.")
 
@@ -249,6 +310,10 @@ def _ensure_model(db: Session | None = None) -> RandomForestRegressor:
         return model
 
     if db is None:
+        if SessionLocal is None:
+            raise RuntimeError(
+                "DATABASE_URL belum diatur sehingga model tidak dapat dilatih dari data historis."
+            )
         with SessionLocal() as session:
             train_eta_model(session)
     else:
@@ -267,10 +332,13 @@ def evaluate_eta_model(db: Session, *, retrain: bool = False) -> dict[str, Any]:
     dari tabel ``historical_deliveries``. Gunakan ``retrain=True`` untuk memaksa
     pelatihan ulang (misalnya setelah data historis diperbarui).
     """
-    if not retrain and MODEL_PATH.exists():
-        metrics = get_saved_metrics()
-        if metrics is not None:
-            return metrics
+    if not retrain:
+        if MODEL_PATH.exists():
+            metrics = get_saved_metrics()
+            if metrics is not None:
+                return metrics
+        if _cached_metrics is not None:
+            return _cached_metrics
     return train_eta_model(db)
 
 

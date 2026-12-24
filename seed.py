@@ -397,11 +397,21 @@ def seed_database(session: Session) -> dict[str, int]:
 
 def reset_database() -> None:
     """Hapus seluruh tabel lalu buat ulang sesuai model ORM."""
+    if engine is None:
+        raise RuntimeError("DATABASE_URL belum diatur.")
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 
 
 def main() -> int:
+    if engine is None or SessionLocal is None:
+        print(
+            "GAGAL: DATABASE_URL belum diatur. Salin .env.example menjadi .env lalu isi "
+            "connection string PostgreSQL (Neon) Anda.",
+            file=sys.stderr,
+        )
+        return 1
+
     print("Menyiapkan skema database (drop & create tabel)...")
     try:
         reset_database()

@@ -25,6 +25,14 @@ from app.ml.eta import (
 
 
 def main() -> int:
+    if SessionLocal is None:
+        print(
+            "GAGAL: DATABASE_URL belum diatur. Salin .env.example menjadi .env lalu isi "
+            "connection string PostgreSQL (Neon) Anda.",
+            file=sys.stderr,
+        )
+        return 1
+
     print("Melatih RandomForestRegressor dari tabel historical_deliveries...")
     try:
         with SessionLocal() as session:
